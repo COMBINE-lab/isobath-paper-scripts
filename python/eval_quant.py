@@ -6,8 +6,11 @@ matches an expressed truth transcript (gffcompare class '='), convert the method
 column to TPM-like relative units, and compare with the truth's read counts.
 
 Two views are reported:
-  * matched   — only transcripts the method identified correctly. Rewards a method for being
-                accurate where it commits, and is easier for methods that commit rarely (n shown).
+  * matched   — only transcripts the method identified correctly. Each method is scored on its own
+                success set, so this is *not* comparable across methods: a method that commits
+                rarely is scored only where it was confident. Reported with n so that is visible.
+  * common    — the transcripts every method identified correctly. The same set for everyone, so
+                quantification accuracy is compared without identification recall entering.
   * expressed — every expressed multi-exon truth transcript, with 0 for those the method did not
                 report. This is the joint identification+quantification metric.
 
@@ -156,6 +159,7 @@ def main():
     print(f"expressed multi-exon truth transcripts with reads: {len(tc)} ({total:.0f} reads)")
 
     rows = []
+    per_method = {}
     for spec in a.quant:
         name, gtf, est = load_quant(spec)
         est = est[est.index.notna()]
@@ -175,7 +179,17 @@ def main():
         r2 = metrics(np.array([est_tpm.get(t, 0.0) for t in allt]), np.array([truth_tpm[t] for t in allt]))
         r2.update(method=name, view="expressed")
         rows += [r1, r2]
+        per_method[name] = est_tpm
         print(f"{name}: matched {len(matched)} of {len(truth_tpm)} expressed")
+
+    # Common set: every method identified these, so no method is scored on an easier subset.
+    if len(per_method) > 1:
+        common = sorted(set.intersection(*(set(v) for v in per_method.values())) & set(truth_tpm))
+        print(f"common to all {len(per_method)} methods: {len(common)} transcripts")
+        for name, est_tpm in per_method.items():
+            r = metrics(np.array([est_tpm[t] for t in common]), np.array([truth_tpm[t] for t in common]))
+            r.update(method=name, view="common")
+            rows.append(r)
     df = pd.DataFrame(rows)
     cols = ["method", "view", "n", "n_both_nonzero", "spearman", "pearson_log", "mard", "median_abs_log2fc", "within_2fold"]
     df = df[[c for c in cols if c in df.columns]]
