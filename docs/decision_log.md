@@ -220,7 +220,7 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
   bonus probe was superseded by this (the study shows a bonus cannot act while the measure is wrong).
 - Implementation (commit 9293db7): `LikMatrix::with_span_noise` (q_c = 2/(B(B+1)) × poly(A) rate,
   optional 1/K chain factor), `LikelihoodModel::L0E`, forced candidates in the forward step
-  (`select_forced`), `txpath_solve::identify` (per-candidate drop LRT, posterior-mass families,
+  (`select_forced`), `marlin_solve::identify` (per-candidate drop LRT, posterior-mass families,
   representative, refit on the reported set), empirical end-null calibration (observed / expected
   pile-up ratio at interior novel ends of single-isoform loci, (1−α) quantile), tiered GTFs,
   `identify.tsv` / `families.tsv` / `ends.tsv`; `eval_gtf.py --annotation` splits calls and truth
@@ -356,7 +356,7 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
 - Controls under L2 (final): decoys reported -id 0.41% ONT / 0.29% PacBio (Bambu 36% / 3.7%);
   depleted isoforms 8.4% / 2.1% (Bambu 26% / 9.0%); F1 vs remaining truth ONT -id 0.824 vs Bambu
   0.782, PacBio -rep 0.924 vs 0.860. S1 (span-k search) and L3a/L3b (builder options) had died at
-  launch (duplicated --noise-model flag; TXPATH expanded in a shell without env.sh); relaunched
+  launch (duplicated --noise-model flag; MARLIN expanded in a shell without env.sh); relaunched
   18:30 as scripts/queue_S1_L3.sh. Gate 1 design workflow (3 designers, 2 judges) launched 18:20.
 
 ## 2026-09-07 (19:30): Gate 1 design chosen (`reports/gate1_solver_design.md`)
@@ -416,9 +416,9 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
   26% / 9%; F1 against the remaining truth ONT -id 0.856 (L2 0.824, Bambu 0.782), PacBio -rep 0.929
   (L2 0.929, Bambu 0.860). Gate -1C (loci rebuilt): -rep λ128 F1 0.920 / 0.934 (nofl / trunc_deg),
   targeted known recall 0.873 / 0.923, targeted novel 0.574 / 0.665; trunc_heavy pending.
-- **Gate 1.** Implemented `txpath-solve::trie` (Aho-Corasick over segment-id chains),
+- **Gate 1.** Implemented `marlin-solve::trie` (Aho-Corasick over segment-id chains),
   `::pricing` (the exact linear oracle) and `::colgen` (column generation), plus
-  `solve-loci --solver enumerate|colgen|auto` and `txpath check-pricing`.
+  `solve-loci --solver enumerate|colgen|auto` and `marlin check-pricing`.
   - Pricing DP: state (segment, automaton state, source-anchored flag, novel junctions, exact
     prefix length) with two accumulators; the positional kernels are log-additive per segment and
     the normalisers depend only on the total length, resolved at the sink. Dominance (shorter
@@ -801,7 +801,7 @@ because it is set by holding all reads in memory, which would need streaming to 
 
 ## 2026-09-09 — Optimality certificate: valid, implemented, and too loose to use
 
-`certify()` in `crates/txpath-solve/src/colgen.rs`, validated by `txpath check-certificate`.
+`certify()` in `crates/marlin-solve/src/colgen.rs`, validated by `marlin check-certificate`.
 
 The construction: admitting path `p` at weight `γ` changes the log-likelihood by
 `Σ_c n_c log(1 + γ u_c)`, `u_c = (1−ε)(L_cp − S_c)/y_c`. Dropping the classes `p` explains worse and
@@ -832,7 +832,7 @@ contribution in its current form.
 **Streaming coordinate sweep.** `build-loci` held every alignment of the library in memory, so peak
 memory grew with sequencing depth. The BAM is coordinate-sorted and loci on one strand are disjoint,
 so a locus can be built and its reads released as soon as the sweep passes its end. `for_each_read`
-in `txpath-reads` streams alignments; `build_loci` assigns each to its best-overlapping open locus
+in `marlin-reads` streams alignments; `build_loci` assigns each to its best-overlapping open locus
 and retires loci behind the cursor in batches of 256.
 
 | | before | after |

@@ -9,7 +9,7 @@ GTF=$ROOT/data/refs/gencode.v38.basic.annotation.gtf.gz
 GENOME=$ROOT/data/refs/GRCh38.primary_assembly.genome.fa
 E=$ROOT/experiments/gate_minus1B/pacbio
 mkdir -p $E/oracle $E/eval
-TX=$CARGO_TARGET_DIR/release/txpath
+TX=$CARGO_TARGET_DIR/release/marlin
 log() { echo "[$(date -Is)] $*" | tee -a $E/runlog.txt; }
 
 # 1. truth support (per truth transcript read support from the common BAM)

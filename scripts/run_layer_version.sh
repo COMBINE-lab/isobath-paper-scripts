@@ -8,7 +8,7 @@ set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 TAG=$1; shift || true
-while pgrep -x txpath > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
+while pgrep -x marlin > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
 GT=data/lrgasp/human_simulation/ground_truth
 for DS in ${DATASETS:-ont pacbio}; do
   E=experiments/gate_minus1B/$DS; P=$E/layer_$TAG
@@ -18,7 +18,7 @@ for DS in ${DATASETS:-ont pacbio}; do
   cp $SRC/loci.stats.tsv $SRC/truthcheck.tsv $P/oracle/
   ln -s ../truth_support.tsv $P/truth_support.tsv; ln -s ../baselines $P/baselines
   echo "=== $DS layer_$TAG $(date -Is) args: $*"
-  RUST_LOG=info $CARGO_TARGET_DIR/release/txpath solve-loci --loci $P/oracle/loci.jsonl --out $P/oracle/solve "$@" 2>&1 | grep -oE "end model.*|background weight.*|identification layer.*" | cut -c1-300
+  RUST_LOG=info $CARGO_TARGET_DIR/release/marlin solve-loci --loci $P/oracle/loci.jsonl --out $P/oracle/solve "$@" 2>&1 | grep -oE "end model.*|background weight.*|identification layer.*" | cut -c1-300
   for f in $P/oracle/solve.lambda8.*.gtf; do echo "$(basename $f) $(grep -c $'\ttranscript\t' $f)"; done
   (cd python && uv run python gate1b_report.py --exp ../$P --truth ../$GT/truth_expressed.gtf --counts ../$GT/hs_GENCODE38.basic_annotation.counts.tsv.gz > ../$P/eval/report.log 2>&1; uv run python - <<PY
 import pandas as pd

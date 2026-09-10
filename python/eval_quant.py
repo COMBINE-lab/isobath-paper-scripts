@@ -15,8 +15,8 @@ Metrics: Spearman ρ, Pearson r on log10(1+TPM), MARD (mean |e−t|/(e+t), 0 = p
 absolute log2 fold change on transcripts both call non-zero, and the fraction within two-fold.
 
 Usage: uv run python eval_quant.py --truth truth.gtf --read-to-isoform r2i.tsv.gz \
-         --quant ours=<dir>:txpath bambu=<file>:bambu ... --out quant.tsv
-Each --quant entry is name=path:format; formats: txpath, bambu, isoquant, stringtie, lraa.
+         --quant ours=<dir>:marlin bambu=<file>:bambu ... --out quant.tsv
+Each --quant entry is name=path:format; formats: marlin, bambu, isoquant, stringtie, lraa.
 """
 
 import argparse
@@ -53,10 +53,10 @@ def load_quant(spec):
     """Returns (gtf_path, Series indexed by the GTF's transcript_id with a raw abundance)."""
     name, rest = spec.split("=", 1)
     path, fmt = rest.rsplit(":", 1)
-    if fmt == "txpath":
+    if fmt == "marlin":
         # <dir> holds oracle/solve.identify.tsv and oracle/loci.stats.tsv; abundance = theta x reads.
         idf = pd.read_csv(os.path.join(path, "oracle/solve.identify.tsv"), sep="\t")
-        lam = float(os.environ.get("TXPATH_LAMBDA", "256"))
+        lam = float(os.environ.get("MARLIN_LAMBDA", "256"))
         idf = idf[(idf["lambda"] == lam) & (idf.prior == "g0") & idf.tier.isin(["identified", "representative"])]
         stats = pd.read_csv(os.path.join(path, "oracle/loci.stats.tsv"), sep="\t").set_index("locus")["n_reads"]
         eps = 0.0

@@ -7,7 +7,7 @@ GT=$ROOT/data/lrgasp/human_simulation/ground_truth
 GTF=$ROOT/data/refs/gencode.v38.basic.annotation.gtf.gz
 GENOME=$ROOT/data/refs/GRCh38.primary_assembly.genome.fa
 E=$ROOT/experiments/gate_minus1C/pacbio
-TX=$CARGO_TARGET_DIR/release/txpath
+TX=$CARGO_TARGET_DIR/release/marlin
 for name in nofl trunc_deg trunc_heavy; do
   D=$E/$name
   [ -s $D/reads.bam ] || { echo "skip $name (no BAM yet)"; continue; }

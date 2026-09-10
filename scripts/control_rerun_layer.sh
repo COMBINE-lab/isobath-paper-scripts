@@ -6,7 +6,7 @@ source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 TAG=$1; shift || true
 GT=data/lrgasp/human_simulation/ground_truth; ANN_DECOY=$ROOT/data/refs/annotation.decoy.gtf
-while pgrep -x txpath > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
+while pgrep -x marlin > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
 for CTRL in ${CONTROLS:-decoy sparsify}; do for DS in ${DATASETS:-ont pacbio}; do
   D=experiments/controls/$CTRL/$DS; P=$D/layer_$TAG
   SRC=$D/${LOCI_DIR:-oracle}; [ -d $SRC/oracle ] && SRC=$SRC/oracle
@@ -18,7 +18,7 @@ for CTRL in ${CONTROLS:-decoy sparsify}; do for DS in ${DATASETS:-ont pacbio}; d
   [ -e $D/targets.txt ] && ln -s ../targets.txt $P/targets.txt
   [ -e $D/truth_remaining.txt ] && ln -s ../truth_remaining.txt $P/truth_remaining.txt
   echo "=== $CTRL $DS layer_$TAG $(date -Is) args: $*"
-  RUST_LOG=info ${TXPATH:-$CARGO_TARGET_DIR/release/txpath} solve-loci --loci $P/oracle/loci.jsonl --out $P/oracle/solve ${SOLVE_ARGS:---lambda 8 --guided-factors 0} "$@" 2>&1 | grep -oE "identification layer.*|end-confirmation ratio.*" | cut -c1-300
+  RUST_LOG=info ${MARLIN:-$CARGO_TARGET_DIR/release/marlin} solve-loci --loci $P/oracle/loci.jsonl --out $P/oracle/solve ${SOLVE_ARGS:---lambda 8 --guided-factors 0} "$@" 2>&1 | grep -oE "identification layer.*|end-confirmation ratio.*" | cut -c1-300
   if [ $CTRL = decoy ]; then
     (cd python && uv run python gate1b_report.py --exp ../$P --truth ../$GT/truth_expressed.gtf --counts ../$GT/hs_GENCODE38.basic_annotation.counts.tsv.gz --annotation $ANN_DECOY --baselines stringtie3=baselines/stringtie3/stringtie3.gtf bambu=baselines/bambu/bambu.expressed.gtf > ../$P/eval/report.log 2>&1) || echo "eval failed"
     PREDS="stringtie3=../$D/baselines/stringtie3/stringtie3.gtf bambu=../$D/baselines/bambu/bambu.expressed.gtf"

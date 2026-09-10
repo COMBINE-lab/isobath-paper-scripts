@@ -5,7 +5,7 @@ set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 GT=data/lrgasp/human_simulation/ground_truth; GENOME=data/refs/GRCh38.primary_assembly.genome.fa
-ANN=$ROOT/data/refs/annotation.decoy.gtf; TX=$CARGO_TARGET_DIR/release/txpath; THREADS=${THREADS:-32}
+ANN=$ROOT/data/refs/annotation.decoy.gtf; TX=$CARGO_TARGET_DIR/release/marlin; THREADS=${THREADS:-32}
 for DS in ${DATASETS:-ont pacbio}; do
   if [ $DS = ont ]; then BAM=data/lrgasp/human_simulation/aln/human.ONT.sim.splice_ub.bam; else BAM=data/lrgasp/human_simulation/aln/human.PacBio.sim.splice_hq_ub.bam; fi
   D=experiments/controls/decoy/${SUBDIR:-$DS}; mkdir -p $D/oracle $D/baselines/stringtie3 $D/baselines/bambu $D/eval

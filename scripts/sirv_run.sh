@@ -10,7 +10,7 @@ ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 S=data/sirv; SIRV=$S/SIRV_Set4_Norm_Sequences_20210507
 TRUTH=$SIRV/SIRV_isoforms_multi-fasta-annotation_C_20210507.gtf
 FA=$SIRV/SIRV_isoforms_multi-fasta_20210507.fasta
-TX=$CARGO_TARGET_DIR/release/txpath
+TX=$CARGO_TARGET_DIR/release/marlin
 THREADS=${THREADS:-32}
 mkdir -p $S/ann
 

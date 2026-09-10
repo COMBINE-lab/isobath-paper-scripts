@@ -6,9 +6,9 @@
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
-GT=data/lrgasp/human_simulation/ground_truth; TX=$CARGO_TARGET_DIR/release/txpath
+GT=data/lrgasp/human_simulation/ground_truth; TX=$CARGO_TARGET_DIR/release/marlin
 FRACTION=${FRACTION:-0.2}
-while pgrep -x txpath > /dev/null; do sleep 60; done
+while pgrep -x marlin > /dev/null; do sleep 60; done
 for DS in ${DATASETS:-ont}; do
   E=experiments/gate_minus1B/$DS; P=$E/holdout
   BAM=data/lrgasp/human_simulation/aln/human.ONT.sim.splice_ub.bam

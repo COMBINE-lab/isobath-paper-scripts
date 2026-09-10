@@ -9,7 +9,7 @@ and the written analyses behind each figure and table. The method itself lives i
 
 | | |
 |---|---|
-| Marlin | built from the `marlin` repo; the scripts expect `$CARGO_TARGET_DIR/release/txpath` |
+| Marlin | built from the `marlin` repo; the scripts expect `$CARGO_TARGET_DIR/release/marlin` |
 | Python | 3.12 via [`uv`](https://docs.astral.sh/uv/); `cd python && uv sync` |
 | Aligner and utilities | minimap2 2.31, samtools, gffcompare |
 | Compared methods | StringTie 3.0.3, IsoQuant 4.0.0, Bambu 3.12.1 (R 4.5.3), LRAA 0.17.7 |
