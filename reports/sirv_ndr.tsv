@@ -1,0 +1,43 @@
+dataset	regime	ndr	n_reported	n_novel	withheld_recovered	withheld_total	novel_matching_annotated
+ont	complete		69	0			0
+ont	complete	0.1	69	0			0
+ont	complete	0.3	69	0			0
+ont	complete	0.5	69	0			0
+ont	complete	0.7	69	0			0
+ont	complete	0.9	71	2			0
+ont	complete	1.0	73	4			0
+ont	insufficient		41	0	0.0	25.0	0
+ont	insufficient	0.1	41	0	0.0	25.0	0
+ont	insufficient	0.3	44	3	3.0	25.0	0
+ont	insufficient	0.5	46	5	4.0	25.0	0
+ont	insufficient	0.7	48	7	4.0	25.0	0
+ont	insufficient	0.9	53	12	7.0	25.0	0
+ont	insufficient	1.0	53	12	7.0	25.0	0
+ont	overannotated		85	0			0
+ont	overannotated	0.1	85	0			0
+ont	overannotated	0.3	85	0			0
+ont	overannotated	0.5	85	0			0
+ont	overannotated	0.7	85	0			0
+ont	overannotated	0.9	87	1			0
+ont	overannotated	1.0	90	4			0
+pacbio	complete		68	0			0
+pacbio	complete	0.1	68	0			0
+pacbio	complete	0.3	68	0			0
+pacbio	complete	0.5	68	0			0
+pacbio	complete	0.7	68	0			0
+pacbio	complete	0.9	68	0			0
+pacbio	complete	1.0	68	0			0
+pacbio	insufficient		40	0	0.0	25.0	0
+pacbio	insufficient	0.1	40	0	0.0	25.0	0
+pacbio	insufficient	0.3	42	2	2.0	25.0	0
+pacbio	insufficient	0.5	43	3	3.0	25.0	0
+pacbio	insufficient	0.7	48	8	8.0	25.0	0
+pacbio	insufficient	0.9	53	13	13.0	25.0	0
+pacbio	insufficient	1.0	53	13	13.0	25.0	0
+pacbio	overannotated		75	0			0
+pacbio	overannotated	0.1	75	0			0
+pacbio	overannotated	0.3	75	0			0
+pacbio	overannotated	0.5	75	0			0
+pacbio	overannotated	0.7	75	0			0
+pacbio	overannotated	0.9	75	0			0
+pacbio	overannotated	1.0	75	0			0

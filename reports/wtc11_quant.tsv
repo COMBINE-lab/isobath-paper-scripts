@@ -1,0 +1,5 @@
+method	shared_structures	both_nonzero	spearman	pearson_log	median_fold_diff	within_2x
+ours	19365	19365	0.7876	0.7501	1.3050	0.6971
+bambu	26275	26275	0.7511	0.7571	2.0816	0.4818
+stringtie3	21326	21326	0.7303	0.7325	2.1785	0.4607
+isoquant	16204	16204	0.6819	0.6957	2.3842	0.4143
