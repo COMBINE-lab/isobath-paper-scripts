@@ -1,7 +1,7 @@
 # Gate -2: model-internal identifiability study
 
 Date: 2026-09-05 (revised the same evening after the end model moved to base-pair resolution).
-Code: `txpath gate2` (crates `txpath-sim`, `txpath-solve`, `txpath-likelihood`), exact cross-check
+Code: `marlin gate2` (crates `marlin-sim`, `marlin-solve`, `marlin-likelihood`), exact cross-check
 `python/mip_oracle.py`. Main run: `experiments/gate_minus2/run7` (positional truncation kernels,
 empirical background ε = 0.02, λ_junction = 1, flag-aware admissible ends). Earlier runs (`run3`:
 segment-level uniform truncation; `depth100`, `depth1000`, `complex`, `sparse`: sensitivity under

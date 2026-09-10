@@ -13,7 +13,7 @@ the committed code (v17 rerun: identical counts). Tables below are v14 unless st
   `--secondary=no --MD -Y` (manifests in `experiments/manifests/`).
 - Baselines, defaults, annotation-guided: StringTie3 3.0.3, IsoQuant 4.0.0, Bambu 3.12.1
   (transcripts with count > 0), LRAA v0.17.7, FLAIR 3.0.1 (`flair transcriptome`).
-- Oracle (`txpath build-loci --genome` + `solve-loci`): per-locus segment graph from annotation +
+- Oracle (`marlin build-loci --genome` + `solve-loci`): per-locus segment graph from annotation +
   read-supported junctions (≥ 2 reads and ≥ 0.2% of spliced reads; splice-site canonicalization;
   junction-shift alternatives ≤ 3 bp as weighted chains), admissible ends = annotated ends ∪ read-end
   peaks (20 bp window, ≥ 5 reads and ≥ 5% of the largest peak; 3' peaks also via ≥ 3 poly(A) reads),
