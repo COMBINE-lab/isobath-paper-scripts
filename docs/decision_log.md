@@ -917,3 +917,25 @@ Scheduling costs ~4% CPU (785 → 818 s) for the index tagging and re-sort, and 
 it would require regenerating every accuracy number, and until the critical-path locus is cheaper the
 wall-clock return is capped. The DP's own state expansion is now 41% of that locus and it is
 memory-bound (805 MB for 16.4 M states); cutting the state count is the next real lever.
+
+## 2026-09-10 — No prior bonus for annotated transcript ends; the confirmation rule already binds
+
+A penalty on novel transcript ends (`--lambda-end`) is equivalent to a bonus for annotated ones, and
+it has defaulted to 0. Swept over 0, 0.5, 1, 2, 4 on both the PacBio simulation and the real WTC11
+transcriptome (`scripts/lambda_end_sweep.sh`, `python/lambda_end_report.py`), it does essentially
+nothing: simulated exact-5' end accuracy moves 0.8885 to 0.8886, real 5' in-peak rate 0.7583 to
+0.7582. Pushed to 20 nats on real data it removes 123 of 3,444 reported transcripts carrying a novel
+end, 3.6%.
+
+The flag is wired (`PenaltyConfig::lambda_end`, applied per novel end in the path penalty); it simply
+has nothing to act on. The calibrated end-confirmation rule admits a novel end only when the observed
+pile-up exceeds what truncation of a containing transcript would produce, and a novel end that clears
+that test carries far more likelihood than 20 nats. Keep the default at 0 and prefer the
+data-calibrated test to an asserted prior.
+
+**Related, and now in the paper.** End accuracy measured against a simulator is not a measurement of
+end placement: the simulator draws transcripts from an annotation, so a simulated transcript's true
+end is an annotated end and copying the annotation is right by construction. Bambu reaches 99.9%
+exact 5' ends there against our 96.0%. On real data, where the annotation's end need not be the one
+used in the sample, the calls where marlin moves an end have higher CAGE support than the calls where
+it keeps one (0.962 vs 0.859), while for IsoQuant moving an end lowers support (0.822 vs 0.894).
