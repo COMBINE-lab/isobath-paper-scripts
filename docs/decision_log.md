@@ -939,3 +939,42 @@ end is an annotated end and copying the annotation is right by construction. Bam
 exact 5' ends there against our 96.0%. On real data, where the annotation's end need not be the one
 used in the sample, the calls where marlin moves an end have higher CAGE support than the calls where
 it keeps one (0.962 vs 0.859), while for IsoQuant moving an end lowers support (0.822 vs 0.894).
+
+## 2026-09-10 — Closing the end-placement gap with Bambu: what worked, and what only worked on the simulator
+
+Bambu reports novel transcript ends exactly right 98.2% of the time on the PacBio simulation against
+our 5.1%. Chasing that produced one real fix, one bug fix, and one improvement that turned out to be
+an artifact.
+
+**Diagnosis.** Bambu is not copying the annotation: only 4.0% of novel truth 5' ends coincide with any
+annotated transcript's end. Of the novel transcripts whose 5' end we reported wrongly, 98.3% had a
+true end that was not a segment boundary at all, so the model was never offered it. That also explains
+the earlier null result from `--lambda-end`: a penalty can only choose among ends that exist.
+
+**Fix 1, kept: report the modal position, not the window anchor.** Read ends are clustered by finding
+the position whose ±10 bp window holds the most reads. The anchor of the best window is not an
+estimate of an end, and half of all non-exact 5' errors were exactly 10 bp, the half-width. The graph
+is still built on the anchor; the modal position is carried through as the reported coordinate.
+Simulation novel exact 5' 0.051 → 0.640 and exact 3' 0.130 → 0.528, with intron-chain F1, novel
+precision and novel recall unchanged to four decimals. **Moving the graph itself onto the mode was
+tried first and costs 1.4 F1 points, 12 points of novel precision and 10 of novel recall.** On real
+data this fix is neutral: novel 5' CAGE support 0.7613 → 0.7667, 3' 0.7836 → 0.7811.
+
+**Fix 2, kept: `end_snap_tol` was doing two unrelated jobs.** It set both the distance at which a read
+cluster is discarded in favour of an annotated end and the distance at which a read attaches to an
+admissible end. The first wants to be strict, the second generous. Tightening the shared parameter to
+5 collapsed novel precision from 0.94 to 0.68 because read attachment broke. Split into
+`end_cluster_tol`; with both at 50 behaviour is unchanged.
+
+**Not adopted: tightening `end_cluster_tol`.** On the simulation it looks compelling — novel exact 5'
+0.640 → 0.808 at tolerance 5, with novel precision and recall also improving. On real WTC11 it is
+monotonically mildly harmful: novel 5' CAGE support 0.767 → 0.751 → 0.737 at 50/20/5, and novel calls
+fall from 2,417 to 2,262. An annotated start usually sits inside a real CAGE peak, so snapping to it
+is right on real data; in the simulation the annotation *is* the truth, so admitting our own cluster
+wins by construction. Default stays at 50. **This is the second time a simulation-only end improvement
+nearly shipped; end parameters must be validated on real data.**
+
+**Consequence for evaluation.** Exact-base end agreement overstates differences that the orthogonal
+data cannot resolve. On the simulation the whole Bambu gap sits below 10 bp: by 25 bp we are equal
+(0.995 vs 0.994) and by 50 bp ahead (0.998 vs 0.997), on 5,001 novel transcripts against their 3,223.
+Report the tolerance curve rather than a single exact-base number.
