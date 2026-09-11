@@ -978,3 +978,42 @@ nearly shipped; end parameters must be validated on real data.**
 data cannot resolve. On the simulation the whole Bambu gap sits below 10 bp: by 25 bp we are equal
 (0.995 vs 0.994) and by 50 bp ahead (0.998 vs 0.997), on 5,001 novel transcripts against their 3,223.
 Report the tolerance curve rather than a single exact-base number.
+
+## 2026-09-11 — End placement: gap with Bambu closed
+
+`refine_from_reads` in `crates/marlin/src/solve_loci.rs`. Once a path is selected, its ends are
+re-estimated from the anchored read classes compatible with it, using the 20th/80th percentile order
+statistics Bambu computes per read class. Reads now retain their aligned span before snapping
+(`ReadObs::gstart/gend`), aggregated per class into `ReadClass::gstart_q/gend_q`.
+
+| PacBio simulation, novel transcripts | before | after | Bambu |
+|---|---|---|---|
+| exact 5' | 0.640 | 0.979 | 0.982 |
+| exact 3' | 0.528 | 0.709 | 0.703 |
+| within 10 bp, 5' | 0.792 | 0.987 | 0.990 |
+| novel transcripts found | 4,976 | 4,976 | 3,223 |
+
+Discovery unchanged: intron-chain F1 0.9645 → 0.9643, novel precision 0.9377 both, novel recall
+0.8008 → 0.8012; full-match F1 0.9606 → 0.9614. Verified on real WTC11 (novel 5' CAGE 0.767 → 0.773,
+3' poly(A) 0.781 → 0.798), which matters because three earlier end changes improved simulation and did
+not transfer.
+
+Joint discovery-and-ends F1 over all 5,790 novel truth transcripts, by end tolerance: marlin
+0.624/0.863/0.874/0.886/0.891 at w=0/5/10/25/50 against Bambu 0.464/0.650/0.658/0.665/0.667. The
+curves no longer cross; previously Bambu led below 10 bp.
+
+**Diagnosis, for the record.** Three hypotheses were disproved before the right one: a prior favouring
+annotated ends (does nothing — a penalty can only choose among ends that exist), relaxed admissibility
+thresholds (slightly worse), and "Bambu only reports what it saw end to end" (false — it is at 0.981
+on transcripts not spanned by two reads). The cause was that admissible ends are shared across a
+locus: among novel calls with a wrong 5' end, 69% reported a coordinate another marlin transcript also
+reported, against 8.5% for Bambu.
+
+**Still to do:** the paper's end-placement section and Figure 4 carry pre-fix numbers; Nanopore has not
+been re-measured.
+
+## 2026-09-11 — Red-team synopsis written
+
+`docs/RED_TEAM_SYNOPSIS.md`, mirrored to the scripts repo. Method, code map, data locations,
+evaluation suite, current results, the end-placement campaign, and the seven failure modes that have
+each produced a wrong claim at least once in this project.
