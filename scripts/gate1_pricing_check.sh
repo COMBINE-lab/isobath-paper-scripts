@@ -3,7 +3,7 @@
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
-TX=${MARLIN:-$CARGO_TARGET_DIR/staging/release/marlin}
+TX=${ISOBATH:-$CARGO_TARGET_DIR/staging/release/isobath}
 mkdir -p experiments/gate1
 for DS in ${DATASETS:-pacbio ont}; do
   L=experiments/gate_minus1B/$DS/layer_C1/oracle/loci.jsonl

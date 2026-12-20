@@ -81,7 +81,7 @@ def main():
     cage, polya = NearestSites(a.cage), NearestSites(a.polya)
     b = os.path.join(a.run_dir, a.dataset)
     specs = {
-        "marlin": f"{b}/oracle/solve.lambda256.g0-rep.gtf",
+        "isobath": f"{b}/oracle/solve.lambda256.g0-rep.gtf",
         "bambu": f"{b}/baselines/bambu/bambu.expressed.gtf",
         "stringtie3": f"{b}/baselines/stringtie3.gtf",
         "isoquant": f"{b}/baselines/isoquant/OUT/OUT.transcript_models.gtf",
@@ -108,16 +108,16 @@ def main():
     print("distance from each reported end to the nearest orthogonal site, same transcripts throughout:")
     print(out.round(4).to_string(index=False))
 
-    print("\npaired, per transcript: how often is marlin's end nearer than the other method's?")
+    print("\npaired, per transcript: how often is isobath's end nearer than the other method's?")
     for m in preds:
-        if m == "marlin":
+        if m == "isobath":
             continue
         for lab, d in [("5' (CAGE)", d5), ("3' (poly(A))", d3)]:
-            ours, theirs = d["marlin"], d[m]
+            ours, theirs = d["isobath"], d[m]
             ok = np.isfinite(ours) & np.isfinite(theirs)
             win = float((ours[ok] < theirs[ok]).mean())
             tie = float((ours[ok] == theirs[ok]).mean())
-            print(f"  vs {m:11s} {lab:13s}: marlin nearer {win:.3f}, tie {tie:.3f}, {m} nearer {1 - win - tie:.3f}")
+            print(f"  vs {m:11s} {lab:13s}: isobath nearer {win:.3f}, tie {tie:.3f}, {m} nearer {1 - win - tie:.3f}")
     out.to_csv(a.out, sep="\t", index=False, float_format="%.4f")
 
 

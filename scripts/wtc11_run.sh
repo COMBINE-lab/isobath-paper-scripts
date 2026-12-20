@@ -5,7 +5,7 @@ set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 W=data/wtc11; ANN=$ROOT/$W/annotation.gtf; FA=$ROOT/data/refs/GRCh38.primary_assembly.genome.fa
-TX=$CARGO_TARGET_DIR/release/marlin
+TX=$CARGO_TARGET_DIR/release/isobath
 THREADS=${THREADS:-32}
 
 for DS in ${DATASETS:-pacbio ont}; do

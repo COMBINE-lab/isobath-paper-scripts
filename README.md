@@ -1,15 +1,15 @@
-# Reproducing the Marlin paper
+# Reproducing the Isobath paper
 
 Everything used to produce the results in
-[`marlin-paper`](https://github.com/COMBINE-lab/marlin-paper): the run scripts, the evaluation code,
+[`isobath-paper`](https://github.com/COMBINE-lab/isobath-paper): the run scripts, the evaluation code,
 and the written analyses behind each figure and table. The method itself lives in
-[`marlin`](https://github.com/COMBINE-lab/marlin).
+[`isobath`](https://github.com/COMBINE-lab/isobath).
 
 ## What you need
 
 | | |
 |---|---|
-| Marlin | built from the `marlin` repo; the scripts expect `$CARGO_TARGET_DIR/release/marlin` |
+| Isobath | built from the `isobath` repo; the scripts expect `$CARGO_TARGET_DIR/release/isobath` |
 | Python | 3.12 via [`uv`](https://docs.astral.sh/uv/); `cd python && uv sync` |
 | Aligner and utilities | minimap2 2.31, samtools, gffcompare |
 | Compared methods | StringTie 3.0.3, IsoQuant 4.0.0, Bambu 3.12.1 (R 4.5.3), LRAA 0.17.7 |

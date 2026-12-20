@@ -6,9 +6,9 @@ source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 TAG=${1:-C1}; shift || true
 GT=data/lrgasp/human_simulation/ground_truth; GENOME=data/refs/GRCh38.primary_assembly.genome.fa
-GTF=data/refs/gencode.v38.basic.annotation.gtf.gz; TX=$CARGO_TARGET_DIR/release/marlin
+GTF=data/refs/gencode.v38.basic.annotation.gtf.gz; TX=$CARGO_TARGET_DIR/release/isobath
 E=experiments/gate_minus1C/pacbio
-while pgrep -x marlin > /dev/null; do sleep 30; done
+while pgrep -x isobath > /dev/null; do sleep 30; done
 for name in nofl trunc_deg trunc_heavy; do
   D=$E/$name; P=$D/layer_$TAG
   [ -s $D/reads.bam ] || { echo "skip $name"; continue; }

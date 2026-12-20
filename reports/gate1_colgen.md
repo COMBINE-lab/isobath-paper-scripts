@@ -1,7 +1,7 @@
 # Gate 1: an implicit solver for the joint path-mixture model
 
-Status: PASS (2026-09-08). Design in `gate1_solver_design.md`; code in `crates/marlin-solve/{trie,pricing,colgen}.rs`
-and `crates/marlin/src/{solve_loci,check_pricing}.rs`; numbers reproducible from
+Status: PASS (2026-09-08). Design in `gate1_solver_design.md`; code in `crates/isobath-solve/{trie,pricing,colgen}.rs`
+and `crates/isobath/src/{solve_loci,check_pricing}.rs`; numbers reproducible from
 `experiments/gate1/`, `experiments/gate_minus1B/{ont,pacbio}/layer_{C1,G1,G2}/` and
 `scripts/gate1_pricing_check.sh`.
 
@@ -52,7 +52,7 @@ affects the solver.
 
 ## 3. Validation
 
-`marlin check-pricing` enumerates all paths of a locus, evaluates `Σ_c w_c L_cp − λ_J J_p` for each
+`isobath check-pricing` enumerates all paths of a locus, evaluates `Σ_c w_c L_cp − λ_J J_p` for each
 with the shipped likelihood, and compares the maximum with the DP, at three weight vectors: a cold
 start, the annotated-only fit, and the all-paths fit.
 

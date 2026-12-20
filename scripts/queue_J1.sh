@@ -3,8 +3,8 @@
 # junctions, then solve and evaluate with the final configuration.
 cd /scratch1/txp-discovery-recomb2027
 source env/env.sh
-while pgrep -x marlin > /dev/null; do sleep 60; done
-TX=$CARGO_TARGET_DIR/staging/release/marlin
+while pgrep -x isobath > /dev/null; do sleep 60; done
+TX=$CARGO_TARGET_DIR/staging/release/isobath
 GT=data/lrgasp/human_simulation/ground_truth
 E=experiments/gate_minus1B/ont; P=$E/builder_J1
 rm -rf $P && mkdir -p $P/oracle $P/eval

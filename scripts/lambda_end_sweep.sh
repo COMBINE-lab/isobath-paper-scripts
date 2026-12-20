@@ -9,7 +9,7 @@
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
-M=$CARGO_TARGET_DIR/release/marlin
+M=$CARGO_TARGET_DIR/release/isobath
 B=$ROOT/cache/lambda_end; mkdir -p $B
 SIM=$ROOT/experiments/gate_minus1B/pacbio/layer_FIN/oracle/loci.jsonl
 REAL=$ROOT/experiments/benchmark/pacbio/loci.jsonl

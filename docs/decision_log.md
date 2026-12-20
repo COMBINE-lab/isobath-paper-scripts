@@ -220,7 +220,7 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
   bonus probe was superseded by this (the study shows a bonus cannot act while the measure is wrong).
 - Implementation (commit 9293db7): `LikMatrix::with_span_noise` (q_c = 2/(B(B+1)) × poly(A) rate,
   optional 1/K chain factor), `LikelihoodModel::L0E`, forced candidates in the forward step
-  (`select_forced`), `marlin_solve::identify` (per-candidate drop LRT, posterior-mass families,
+  (`select_forced`), `isobath_solve::identify` (per-candidate drop LRT, posterior-mass families,
   representative, refit on the reported set), empirical end-null calibration (observed / expected
   pile-up ratio at interior novel ends of single-isoform loci, (1−α) quantile), tiered GTFs,
   `identify.tsv` / `families.tsv` / `ends.tsv`; `eval_gtf.py --annotation` splits calls and truth
@@ -356,7 +356,7 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
 - Controls under L2 (final): decoys reported -id 0.41% ONT / 0.29% PacBio (Bambu 36% / 3.7%);
   depleted isoforms 8.4% / 2.1% (Bambu 26% / 9.0%); F1 vs remaining truth ONT -id 0.824 vs Bambu
   0.782, PacBio -rep 0.924 vs 0.860. S1 (span-k search) and L3a/L3b (builder options) had died at
-  launch (duplicated --noise-model flag; MARLIN expanded in a shell without env.sh); relaunched
+  launch (duplicated --noise-model flag; ISOBATH expanded in a shell without env.sh); relaunched
   18:30 as scripts/queue_S1_L3.sh. Gate 1 design workflow (3 designers, 2 judges) launched 18:20.
 
 ## 2026-09-07 (19:30): Gate 1 design chosen (`reports/gate1_solver_design.md`)
@@ -416,9 +416,9 @@ trunc_heavy = their reads truncated in silico (p5 0.85, p3 0.3 / 0.5). Intron-ch
   26% / 9%; F1 against the remaining truth ONT -id 0.856 (L2 0.824, Bambu 0.782), PacBio -rep 0.929
   (L2 0.929, Bambu 0.860). Gate -1C (loci rebuilt): -rep λ128 F1 0.920 / 0.934 (nofl / trunc_deg),
   targeted known recall 0.873 / 0.923, targeted novel 0.574 / 0.665; trunc_heavy pending.
-- **Gate 1.** Implemented `marlin-solve::trie` (Aho-Corasick over segment-id chains),
+- **Gate 1.** Implemented `isobath-solve::trie` (Aho-Corasick over segment-id chains),
   `::pricing` (the exact linear oracle) and `::colgen` (column generation), plus
-  `solve-loci --solver enumerate|colgen|auto` and `marlin check-pricing`.
+  `solve-loci --solver enumerate|colgen|auto` and `isobath check-pricing`.
   - Pricing DP: state (segment, automaton state, source-anchored flag, novel junctions, exact
     prefix length) with two accumulators; the positional kernels are log-additive per segment and
     the normalisers depend only on the total length, resolved at the sink. Dominance (shorter
@@ -801,7 +801,7 @@ because it is set by holding all reads in memory, which would need streaming to 
 
 ## 2026-09-09 — Optimality certificate: valid, implemented, and too loose to use
 
-`certify()` in `crates/marlin-solve/src/colgen.rs`, validated by `marlin check-certificate`.
+`certify()` in `crates/isobath-solve/src/colgen.rs`, validated by `isobath check-certificate`.
 
 The construction: admitting path `p` at weight `γ` changes the log-likelihood by
 `Σ_c n_c log(1 + γ u_c)`, `u_c = (1−ε)(L_cp − S_c)/y_c`. Dropping the classes `p` explains worse and
@@ -832,7 +832,7 @@ contribution in its current form.
 **Streaming coordinate sweep.** `build-loci` held every alignment of the library in memory, so peak
 memory grew with sequencing depth. The BAM is coordinate-sorted and loci on one strand are disjoint,
 so a locus can be built and its reads released as soon as the sweep passes its end. `for_each_read`
-in `marlin-reads` streams alignments; `build_loci` assigns each to its best-overlapping open locus
+in `isobath-reads` streams alignments; `build_loci` assigns each to its best-overlapping open locus
 and retires loci behind the cursor in batches of 256.
 
 | | before | after |
@@ -937,7 +937,7 @@ data-calibrated test to an asserted prior.
 end placement: the simulator draws transcripts from an annotation, so a simulated transcript's true
 end is an annotated end and copying the annotation is right by construction. Bambu reaches 99.9%
 exact 5' ends there against our 96.0%. On real data, where the annotation's end need not be the one
-used in the sample, the calls where marlin moves an end have higher CAGE support than the calls where
+used in the sample, the calls where isobath moves an end have higher CAGE support than the calls where
 it keeps one (0.962 vs 0.859), while for IsoQuant moving an end lowers support (0.822 vs 0.894).
 
 ## 2026-09-10 — Closing the end-placement gap with Bambu: what worked, and what only worked on the simulator
@@ -981,7 +981,7 @@ Report the tolerance curve rather than a single exact-base number.
 
 ## 2026-09-11 — End placement: gap with Bambu closed
 
-`refine_from_reads` in `crates/marlin/src/solve_loci.rs`. Once a path is selected, its ends are
+`refine_from_reads` in `crates/isobath/src/solve_loci.rs`. Once a path is selected, its ends are
 re-estimated from the anchored read classes compatible with it, using the 20th/80th percentile order
 statistics Bambu computes per read class. Reads now retain their aligned span before snapping
 (`ReadObs::gstart/gend`), aggregated per class into `ReadClass::gstart_q/gend_q`.
@@ -998,7 +998,7 @@ Discovery unchanged: intron-chain F1 0.9645 → 0.9643, novel precision 0.9377 b
 3' poly(A) 0.781 → 0.798), which matters because three earlier end changes improved simulation and did
 not transfer.
 
-Joint discovery-and-ends F1 over all 5,790 novel truth transcripts, by end tolerance: marlin
+Joint discovery-and-ends F1 over all 5,790 novel truth transcripts, by end tolerance: isobath
 0.624/0.863/0.874/0.886/0.891 at w=0/5/10/25/50 against Bambu 0.464/0.650/0.658/0.665/0.667. The
 curves no longer cross; previously Bambu led below 10 bp.
 
@@ -1006,7 +1006,7 @@ curves no longer cross; previously Bambu led below 10 bp.
 annotated ends (does nothing — a penalty can only choose among ends that exist), relaxed admissibility
 thresholds (slightly worse), and "Bambu only reports what it saw end to end" (false — it is at 0.981
 on transcripts not spanned by two reads). The cause was that admissible ends are shared across a
-locus: among novel calls with a wrong 5' end, 69% reported a coordinate another marlin transcript also
+locus: among novel calls with a wrong 5' end, 69% reported a coordinate another isobath transcript also
 reported, against 8.5% for Bambu.
 
 **Still to do:** the paper's end-placement section and Figure 4 carry pre-fix numbers; Nanopore has not

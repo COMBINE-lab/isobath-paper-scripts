@@ -61,7 +61,7 @@ def main():
 
     cage, polya = Sites(a.cage), Sites(a.polya)
     methods = {
-        "marlin": "oracle/solve.lambda256.g0-rep.gtf",
+        "isobath": "oracle/solve.lambda256.g0-rep.gtf",
         "bambu": "baselines/bambu/bambu.expressed.gtf",
         "stringtie3": "baselines/stringtie3.gtf",
         "isoquant": "baselines/isoquant/OUT/OUT.transcript_models.gtf",

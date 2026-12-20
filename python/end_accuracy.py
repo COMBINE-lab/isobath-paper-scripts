@@ -14,7 +14,7 @@ which transcripts to report can enter. Distances are reported rather than hit ra
 rate at a fixed tolerance hides whether a method is off by 5 bases or 500.
 
 Usage: uv run python end_accuracy.py --truth truth_expressed.gtf \
-         --pred marlin=a.gtf bambu=b.gtf ... --out end_accuracy.tsv
+         --pred isobath=a.gtf bambu=b.gtf ... --out end_accuracy.tsv
 """
 
 import argparse
@@ -76,16 +76,16 @@ def main():
 
     # Paired comparison: on each transcript, whose end is closer?
     names = list(preds)
-    if "marlin" in names:
-        print("\npaired, per transcript: how often is marlin's end closer to the truth?")
+    if "isobath" in names:
+        print("\npaired, per transcript: how often is isobath's end closer to the truth?")
         for m in names:
-            if m == "marlin":
+            if m == "isobath":
                 continue
             for lab, d in [("5'", d5), ("3'", d3)]:
-                ours, theirs = d["marlin"], d[m]
+                ours, theirs = d["isobath"], d[m]
                 win = float((ours < theirs).mean())
                 tie = float((ours == theirs).mean())
-                print(f"  vs {m:11s} {lab}: marlin closer {win:.3f}, tie {tie:.3f}, {m} closer {1 - win - tie:.3f}")
+                print(f"  vs {m:11s} {lab}: isobath closer {win:.3f}, tie {tie:.3f}, {m} closer {1 - win - tie:.3f}")
     out.to_csv(a.out, sep="\t", index=False, float_format="%.4f")
 
 

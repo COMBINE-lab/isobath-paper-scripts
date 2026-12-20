@@ -11,7 +11,7 @@
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
-M=$CARGO_TARGET_DIR/release/marlin
+M=$CARGO_TARGET_DIR/release/isobath
 BAM=$ROOT/data/lrgasp/human_simulation/aln/human.PacBio.sim.splice_hq_ub.bam
 ANN=$ROOT/experiments/gate_minus1B/pacbio/baselines/annotation.gtf
 FA=$ROOT/data/refs/GRCh38.primary_assembly.genome.fa

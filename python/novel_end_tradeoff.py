@@ -11,7 +11,7 @@ by what each method chose to report. Sweeping w traces the whole trade-off: at w
 coordinate agreement, and as w grows it becomes a test of discovery.
 
 Usage: uv run python novel_end_tradeoff.py --truth truth.gtf --annotation annotation.gtf \
-         --pred marlin=a.gtf bambu=b.gtf ... --out novel_end_tradeoff.tsv
+         --pred isobath=a.gtf bambu=b.gtf ... --out novel_end_tradeoff.tsv
 """
 
 import argparse

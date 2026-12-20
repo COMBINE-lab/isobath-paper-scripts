@@ -3,7 +3,7 @@
 # column generation above the path cap with the dev-selected over-cap penalty scale.
 cd /scratch1/txp-discovery-recomb2027
 source env/env.sh
-while pgrep -x marlin > /dev/null; do sleep 60; done
+while pgrep -x isobath > /dev/null; do sleep 60; done
 LOCI_DIR=builder_L3b DATASETS=pacbio bash scripts/run_layer_version.sh FIN \
   --lambda 128,256,512 --guided-factors 0 --noise-model span-k --solver auto --over-cap-lambda-scale 1 \
   > experiments/gate_minus1B/layer_FIN_pacbio.log 2>&1

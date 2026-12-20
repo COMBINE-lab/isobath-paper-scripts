@@ -6,7 +6,7 @@ source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 GT=data/lrgasp/human_simulation/ground_truth; GENOME=data/refs/GRCh38.primary_assembly.genome.fa
 ANN=$ROOT/experiments/gate_minus1B/pacbio/baselines/annotation.gtf; GTF=data/refs/gencode.v38.basic.annotation.gtf.gz
-TX=$CARGO_TARGET_DIR/release/marlin; THREADS=${THREADS:-32}
+TX=$CARGO_TARGET_DIR/release/isobath; THREADS=${THREADS:-32}
 for DS in ${DATASETS:-ont pacbio}; do
   D=experiments/controls/sparsify/$DS; mkdir -p $D/oracle $D/baselines/stringtie3 $D/baselines/bambu $D/eval
   if [ $DS = ont ]; then R2I=$GT/ONT.simulated.read_to_isoform.tsv.gz; else R2I=$GT/PacBio.simulated.read_to_isoform.tsv.gz; fi

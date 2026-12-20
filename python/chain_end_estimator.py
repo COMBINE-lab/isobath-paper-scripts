@@ -2,7 +2,7 @@
 
 Bambu groups reads by their exact intron chain and takes the 20th percentile of read starts and the
 80th percentile of read ends as that structure's ends
-(`bambu-processReads_utilityConstructReadClasses.R`). Marlin instead clusters read ends across the
+(`bambu-processReads_utilityConstructReadClasses.R`). Isobath instead clusters read ends across the
 whole locus into a shared set of admissible transcript ends, which keeps the path space finite and
 gives the truncation model a fixed set of ends to reason about, but means two transcripts whose true
 ends differ by less than the clustering window cannot be told apart.

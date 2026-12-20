@@ -1,15 +1,15 @@
 #!/bin/bash
 # Builder ablation: rebuild loci with builder options on the main BAMs and on the read-depleted
 # BAMs, run the layer, evaluate (held-out panel; depleted-isoform rate).
-# Usage: [MARLIN=...] l3_builder_ablation.sh <tag> [build-loci args...]
+# Usage: [ISOBATH=...] l3_builder_ablation.sh <tag> [build-loci args...]
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 TAG=$1; shift || true
-TX=${MARLIN:-$CARGO_TARGET_DIR/release/marlin}
+TX=${ISOBATH:-$CARGO_TARGET_DIR/release/isobath}
 GT=data/lrgasp/human_simulation/ground_truth; GENOME=data/refs/GRCh38.primary_assembly.genome.fa
 GTF=data/refs/gencode.v38.basic.annotation.gtf.gz
-while pgrep -x marlin > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
+while pgrep -x isobath > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
 for DS in ${DATASETS:-ont pacbio}; do
   if [ $DS = ont ]; then BAM=data/lrgasp/human_simulation/aln/human.ONT.sim.splice_ub.bam; else BAM=data/lrgasp/human_simulation/aln/human.PacBio.sim.splice_hq_ub.bam; fi
   for KIND in main sparsify; do

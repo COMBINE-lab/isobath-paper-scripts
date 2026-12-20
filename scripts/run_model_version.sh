@@ -6,7 +6,7 @@ set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
 PREV=$1; shift || true
-while pgrep -x marlin > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
+while pgrep -x isobath > /dev/null || pgrep -f "^(uv |[^ ]*python[0-9.]* )[^|]*gate1b_report\.py" > /dev/null; do sleep 30; done
 cargo build -q --release 2>&1 | grep -E "^error" -A6 | head && true
 GT=data/lrgasp/human_simulation/ground_truth; GENOME=data/refs/GRCh38.primary_assembly.genome.fa
 for DS in pacbio ont; do
@@ -15,9 +15,9 @@ for DS in pacbio ont; do
   mkdir -p $E/eval_$PREV && cp $E/eval/*.tsv $E/eval_$PREV/ 2>/dev/null || true
   rm -rf $E/oracle_$PREV && mkdir -p $E/oracle_$PREV && mv $E/oracle/* $E/oracle_$PREV/ 2>/dev/null || true
   echo "=== $DS $(date -Is)"
-  RUST_LOG=info $CARGO_TARGET_DIR/release/marlin build-loci --bam $BAM --gtf data/refs/gencode.v38.basic.annotation.gtf.gz --genome $GENOME --out $E/oracle/loci.jsonl --stats $E/oracle/loci.stats.tsv 2>&1 | grep -oE "built [0-9]+ loci.*"
-  $CARGO_TARGET_DIR/release/marlin check-truth --loci $E/oracle/loci.jsonl --truth-gtf $GT/truth_expressed.gtf --out $E/oracle/truthcheck.tsv
-  RUST_LOG=info $CARGO_TARGET_DIR/release/marlin solve-loci --loci $E/oracle/loci.jsonl --out $E/oracle/solve --lambda 0.5,1,2,4,8 --export-problems 100 --noise-model uniform --lambda-junction 1.0 "$@" 2>&1 | grep -oE "end model.*|background weight.*" | cut -c1-200
+  RUST_LOG=info $CARGO_TARGET_DIR/release/isobath build-loci --bam $BAM --gtf data/refs/gencode.v38.basic.annotation.gtf.gz --genome $GENOME --out $E/oracle/loci.jsonl --stats $E/oracle/loci.stats.tsv 2>&1 | grep -oE "built [0-9]+ loci.*"
+  $CARGO_TARGET_DIR/release/isobath check-truth --loci $E/oracle/loci.jsonl --truth-gtf $GT/truth_expressed.gtf --out $E/oracle/truthcheck.tsv
+  RUST_LOG=info $CARGO_TARGET_DIR/release/isobath solve-loci --loci $E/oracle/loci.jsonl --out $E/oracle/solve --lambda 0.5,1,2,4,8 --export-problems 100 --noise-model uniform --lambda-junction 1.0 "$@" 2>&1 | grep -oE "end model.*|background weight.*" | cut -c1-200
   awk -F'\t' 'NR>1 && $4>1 {n++; if($8=="true")g++; if($1 ~ /ENSMUST/){nn++; if($8=="true")ng++}} END{printf "multi-exon truth in_graph %.3f; novel in_graph %.3f\n", g/n, ng/nn}' $E/oracle/truthcheck.tsv
   awk -F'\t' 'NR>1{n++; if($3=="true")s++} END{print "loci",n,"skipped(path cap)",s}' $E/oracle/solve.loci.tsv
   for f in $E/oracle/solve.lambda8.*.gtf; do echo "$(basename $f) $(grep -c $'\ttranscript\t' $f)"; done

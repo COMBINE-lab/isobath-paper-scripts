@@ -38,7 +38,7 @@ def main():
     b = os.path.join(a.run_dir, a.dataset)
 
     def abundances(gtf, kind):
-        if kind == "marlin":
+        if kind == "isobath":
             return gtf_attr(gtf, "theta")
         if kind == "stringtie":
             return gtf_attr(gtf, "TPM")
@@ -49,7 +49,7 @@ def main():
         return {}
 
     specs = {
-        "marlin": (f"{b}/oracle/solve.lambda256.g0-rep.gtf", "marlin"),
+        "isobath": (f"{b}/oracle/solve.lambda256.g0-rep.gtf", "isobath"),
         "bambu": (f"{b}/baselines/bambu/bambu.expressed.gtf", "bambu"),
         "stringtie3": (f"{b}/baselines/stringtie3.gtf", "stringtie"),
         "isoquant": (f"{b}/baselines/isoquant/OUT/OUT.transcript_models.gtf", "isoquant"),

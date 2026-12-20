@@ -3,8 +3,8 @@
 set -euo pipefail
 source /scratch1/txp-discovery-recomb2027/env/env.sh
 ROOT=/scratch1/txp-discovery-recomb2027; cd $ROOT
-GT=data/lrgasp/human_simulation/ground_truth; TX=$CARGO_TARGET_DIR/release/marlin
-while pgrep -x marlin > /dev/null; do sleep 60; done
+GT=data/lrgasp/human_simulation/ground_truth; TX=$CARGO_TARGET_DIR/release/isobath
+while pgrep -x isobath > /dev/null; do sleep 60; done
 for FRAC in 0.01 0.02; do
   E=experiments/gate_minus1B/ont; P=$E/junc_$FRAC
   rm -rf $P && mkdir -p $P/oracle $P/eval

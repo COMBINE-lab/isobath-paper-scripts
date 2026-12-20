@@ -1,4 +1,4 @@
-# Marlin: synopsis for adversarial review
+# Isobath: synopsis for adversarial review
 
 *Written 2026-09-11. Audience: an agent or reviewer asked to attack this work before submission.*
 
@@ -17,7 +17,7 @@ from, and 83% of expressed transcripts have no read spanning them end to end. Ex
 by choosing transcript structures first, by assembly or by selecting annotation entries, and
 estimating abundances afterwards conditional on that choice.
 
-Marlin treats the two as one problem. Per locus it builds a splice graph whose paths are the
+Isobath treats the two as one problem. Per locus it builds a splice graph whose paths are the
 admissible transcripts and fits a sparse mixture over those paths in which each read is a *truncated*
 observation, under an explicit model of where truncation occurs and which transcript ends are
 admissible. Choosing the support of that mixture is penalized maximum likelihood; the abundances are
@@ -37,19 +37,19 @@ Three claims follow, and each is a place to attack.
 
 ## 2. The model, in enough detail to attack
 
-**Locus and graph.** `crates/marlin-locus/src/lib.rs`. Loci are maximal clusters of annotated
+**Locus and graph.** `crates/isobath-locus/src/lib.rs`. Loci are maximal clusters of annotated
 transcripts overlapping on one strand, so loci on a strand are disjoint. Segments are the maximal
 exonic intervals between candidate boundaries; edges are annotated junctions plus read-supported ones
 passing a permissive filter. Admissible transcript ends are annotated TSS/TES, plus clustered read
 ends passing count and fraction thresholds, plus 3' ends with poly(A) soft clips.
 
-**Read classes.** `crates/marlin-reads/src/lib.rs`. Each alignment becomes an intron chain over
+**Read classes.** `crates/isobath-reads/src/lib.rs`. Each alignment becomes an intron chain over
 segment ids plus flags: poly(A), whether each end coincides with an admissible transcript end, and
 binned offsets (20 bp) of the ends inside the terminal segments. Identical observations collapse into
 a class with a count. Classes also carry alternative chains for ambiguous junction placement and for
 junctions that may be alignment error.
 
-**Likelihood.** `crates/marlin-likelihood/src/lib.rs`. `L_cp` is the probability of class `c` given
+**Likelihood.** `crates/isobath-likelihood/src/lib.rs`. `L_cp` is the probability of class `c` given
 transcript `p`: compatibility (the class chain must be a contiguous subpath) times 5' and 3'
 truncation terms with fitted rates and positional kernels, times poly(A) agreement, divided by
 length-dependent normalizers.
@@ -61,13 +61,13 @@ Nanopore; the shipped measure is span-k, `q_c ∝ 1/(#chains)` weighted by span 
 **Objective.** Maximize `Σ_c n_c log((1−ε) Σ_{p∈S} θ_p L_cp + ε q_c) − Σ_{p∈S} π_p` over support `S`
 and weights `θ` on the simplex, with `π_p = λ0 + λ_J J_p`, `λ0 = m·½·log N`.
 
-**Pricing and column generation.** `crates/marlin-solve/src/pricing.rs`, `colgen.rs`. Frank-Wolfe over
+**Pricing and column generation.** `crates/isobath-solve/src/pricing.rs`, `colgen.rs`. Frank-Wolfe over
 the simplex; the linear-maximization oracle is a dynamic program over the product of the splice graph
 with an Aho-Corasick automaton built from the observed chains. States are
 `(segment, automaton state, anchored?, novel junctions, prefix length)` with an exact dominance rule.
-`marlin check-pricing` validates it against exhaustive enumeration: 900/900 exact.
+`isobath check-pricing` validates it against exhaustive enumeration: 900/900 exact.
 
-**Identification.** `crates/marlin-solve/src/lib.rs::identify`. Each candidate is tested by the drop
+**Identification.** `crates/isobath-solve/src/lib.rs::identify`. Each candidate is tested by the drop
 in log-likelihood when it is removed and the rest refit; identified if that exceeds `Δ = ½ log N`
 *and* at least one read is compatible with it and no other fitted candidate. Non-identified
 candidates sharing posterior read mass are grouped into families reported with a representative.
@@ -81,19 +81,19 @@ assigned to the selected path (§7).
 
 ## 3. Code map
 
-Workspace at `/scratch1/txp-discovery-recomb2027` (public mirror: `COMBINE-lab/marlin`).
+Workspace at `/scratch1/txp-discovery-recomb2027` (public mirror: `COMBINE-lab/isobath`).
 
 | crate | what to look at |
 |---|---|
-| `marlin-graph` | splice graph, paths, path counting/enumeration |
-| `marlin-reads` | BAM/GTF input, read features, `collapse()` into classes |
-| `marlin-locus` | `build_locus`, end clustering, admissible ends, read snapping |
-| `marlin-likelihood` | `LikMatrix::build`, truncation kernels, `EndModel` |
-| `marlin-solve` | `em_fit_fixed`, `select_forced`, `identify`, `pricing`, `colgen`, `certify` |
-| `marlin-sim`, `marlin-eval` | synthetic loci; matching and scoring |
-| `marlin` | CLI: `build-loci`, `solve-loci`, `check-pricing`, `check-certificate`, `check-truth` |
+| `isobath-graph` | splice graph, paths, path counting/enumeration |
+| `isobath-reads` | BAM/GTF input, read features, `collapse()` into classes |
+| `isobath-locus` | `build_locus`, end clustering, admissible ends, read snapping |
+| `isobath-likelihood` | `LikMatrix::build`, truncation kernels, `EndModel` |
+| `isobath-solve` | `em_fit_fixed`, `select_forced`, `identify`, `pricing`, `colgen`, `certify` |
+| `isobath-sim`, `isobath-eval` | synthetic loci; matching and scoring |
+| `isobath` | CLI: `build-loci`, `solve-loci`, `check-pricing`, `check-certificate`, `check-truth` |
 
-Highest-risk code, in the reviewer's order of interest: `marlin-locus::build_locus` (admissible ends
+Highest-risk code, in the reviewer's order of interest: `isobath-locus::build_locus` (admissible ends
 and snapping decide what is representable at all), `pricing::price_k` and `prune` (correctness of the
 oracle), `solve::identify` (every reported call passes through it), `em_fit_fixed` (numerically
 delicate; see §8).
@@ -172,7 +172,7 @@ for Bambu and IsoQuant.
 This is the most recently worked area and the one most worth re-checking.
 
 **Symptom.** Bambu placed novel transcript ends exactly right 98.2% of the time on the PacBio
-simulation; marlin managed 5.1%.
+simulation; isobath managed 5.1%.
 
 **Three wrong diagnoses, each disproved by measurement.** A prior favouring annotated ends
 (`--lambda-end`) does nothing, because a penalty can only choose among ends that exist. Relaxing the
@@ -182,14 +182,14 @@ transcripts *not* spanned by two reads.
 
 **Actual cause.** An admissible transcript end is shared across a locus. Two transcripts whose true
 ends differ by less than the clustering window are handed the same coordinate. Among novel calls whose
-5' end was wrong, 69% reported a coordinate another marlin transcript also reported; for Bambu that
+5' end was wrong, 69% reported a coordinate another isobath transcript also reported; for Bambu that
 figure is 8.5%, below its own baseline.
 
 **Two fixes, both at reporting time, neither touching the graph or the fit.** First, a cluster is
 reported at its best-supported position rather than the anchor of its best window; moving the *graph*
 onto the mode was tried and costs 1.4 F1 points. Second, once a path is selected its ends are
 re-estimated from the reads assigned to it, using the 20th and 80th percentile order statistics Bambu
-computes per read class (`refine_from_reads` in `crates/marlin/src/solve_loci.rs`).
+computes per read class (`refine_from_reads` in `crates/isobath/src/solve_loci.rs`).
 
 **Result.** Novel end accuracy on the simulation: exact 5' 0.640 → 0.979 (Bambu 0.982), exact 3'
 0.528 → 0.709 (Bambu 0.703), on 4,976 novel transcripts against their 3,223. Discovery unchanged:
@@ -237,9 +237,9 @@ Every one of these produced a wrong claim at least once in this project.
 
 ```sh
 source env/env.sh                  # paths; cargo target and caches under /scratch1
-cargo build --release              # binary at $CARGO_TARGET_DIR/release/marlin
+cargo build --release              # binary at $CARGO_TARGET_DIR/release/isobath
 cargo test --release               # 15 suites
-marlin check-pricing --loci <jsonl> --out check.tsv     # oracle vs exhaustive enumeration
+isobath check-pricing --loci <jsonl> --out check.tsv     # oracle vs exhaustive enumeration
 ```
 
 The decision log at `docs/decision_log.md` records every decision with its numbers, including the

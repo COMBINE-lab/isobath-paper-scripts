@@ -10,7 +10,7 @@ GENOME=$ROOT/data/refs/GRCh38.primary_assembly.genome.fa
 ANN=$ROOT/experiments/gate_minus1B/pacbio/baselines/annotation.gtf
 E=$ROOT/experiments/gate_minus1B/ont
 mkdir -p $E/oracle $E/eval $E/baselines
-TX=$CARGO_TARGET_DIR/release/marlin
+TX=$CARGO_TARGET_DIR/release/isobath
 THREADS=${THREADS:-32}
 log() { echo "[$(date -Is)] $*" | tee -a $E/runlog.txt; }
 
