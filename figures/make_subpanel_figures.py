@@ -643,23 +643,50 @@ def make_fig11_cross_species_panels():
         "StringTie 3.0.3": PAL["crimson"],
         "Bambu 3.12.1": PAL["charcoal"],
     }
-    for meth, pmap in data_d.items():
-        for plat, (rx, py) in pmap.items():
-            sz = 46 if "Isobath" in meth else 34
-            ax.scatter([rx], [py], marker=plat_markers[plat], s=sz, color=cols_d[meth],
-                       edgecolor="#1C1917", lw=0.6, zorder=5 if "Isobath" in meth else 4)
-    # Connect Isobath default -> Isobath self-prior with subtle arrows for each platform
-    for plat in plat_markers:
+    # Draw curved non-overlapping arrows (behind markers, above grid) connecting default -> self-prior
+    # Use angle3 curves so ONT dRNA sweeps cleanly below PB FLNC (706, 85.1) and arrives straight up
+    # into the base of the green ONT dRNA triangle (719, 85.1), while PB FLNC leaves the top of the
+    # blue circle (706, 85.1) and arcs over into the left side of the green circle (748, 88.8).
+    arrow_specs = {
+        "ONT cDNA": dict(conn="arc3,rad=-0.16", shrinkA=4.8, shrinkB=5.2, label="cDNA", lpos=(368, 89.3)),
+        "ONT dRNA": dict(conn="angle3,angleA=-35,angleB=95", shrinkA=4.8, shrinkB=4.6, label="dRNA", lpos=(645, 73.8)),
+        "PB FLNC":  dict(conn="angle3,angleA=80,angleB=-40", shrinkA=3.8, shrinkB=4.4, label="PB",   lpos=(716, 93.8)),
+    }
+    for plat, spec in arrow_specs.items():
         x0, y0 = data_d["Isobath (default)"][plat]
         x1, y1 = data_d["Isobath (self-prior)"][plat]
-        ax.annotate("", xy=(x1, y1), xytext=(x0, y0),
-                    arrowprops=dict(arrowstyle="->", color=PAL["pine"], lw=0.85, shrinkA=4, shrinkB=4), zorder=4)
-    # Platform shape mini-legend inside plot
+        ax.annotate(
+            "",
+            xy=(x1, y1),
+            xytext=(x0, y0),
+            arrowprops=dict(
+                arrowstyle="-|>,head_length=0.40,head_width=0.22",
+                color=PAL["pine"],
+                lw=0.95,
+                shrinkA=spec["shrinkA"],
+                shrinkB=spec["shrinkB"],
+                connectionstyle=spec["conn"],
+            ),
+            zorder=4,
+        )
+        lx, ly = spec["lpos"]
+        ax.text(lx, ly, spec["label"], ha="center", va="center", fontsize=5.6,
+                fontweight="bold", color=PAL["pine"],
+                bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.82),
+                zorder=4.5)
+    for meth, pmap in data_d.items():
+        for plat, (rx, py) in pmap.items():
+            sz = 36 if "Isobath" in meth else 28
+            # Place green ONT dRNA triangle slightly above blue PB FLNC circle so both shapes remain legible
+            zo = 6.2 if (meth == "Isobath (self-prior)" and plat == "ONT dRNA") else (5.5 if "Isobath" in meth else 5.0)
+            ax.scatter([rx], [py], marker=plat_markers[plat], s=sz, color=cols_d[meth],
+                       edgecolor="#1C1917", lw=0.55, zorder=zo)
+    # Platform shape mini-legend in empty lower-left corner (unobstructed)
     p_handles = [Line2D([0], [0], marker=m, color="none", markerfacecolor=PAL["stone"],
-                        markeredgecolor="#1C1917", markersize=5.5, label=p) for p, m in plat_markers.items()]
-    ax.legend(handles=p_handles, loc="lower right", fontsize=5.7, frameon=True, facecolor="white", edgecolor="#CBD5E1", framealpha=0.95)
-    ax.set_xlim(30, 820)
-    ax.set_ylim(32, 96)
+                        markeredgecolor="#1C1917", markersize=5.2, label=p) for p, m in plat_markers.items()]
+    ax.legend(handles=p_handles, loc="lower left", fontsize=5.6, frameon=True, facecolor="white", edgecolor="#CBD5E1", framealpha=0.95)
+    ax.set_xlim(25, 815)
+    ax.set_ylim(32, 97)
     ax.set_xlabel("Withheld GENCODE vM39 isoforms rediscovered")
     ax.set_ylabel("Withheld novel precision (%)")
     ax.set_title("Real mouse (3 platforms, 20%-withheld vM39)", loc="left", pad=4, fontsize=7.6)
