@@ -1,132 +1,111 @@
-"""Abundance agreement between platforms on real data.
+"""Chain-level cross-platform abundance agreement, with no claim of quantification accuracy.
 
-Without truth, quantification accuracy cannot be measured directly. It can be bounded: the two WTC11
-libraries are separate preparations of one biological sample, so a method's estimates on one should
-agree with its estimates on the other. The disagreement is the method's own noise plus real platform
-effects, and the platform effects are common to every method, so the ranking is interpretable even
-though the absolute level is not.
+Each input must have explicit global expression units. Marlin's within-locus theta is multiplied by
+locus read count before global normalization. Global views include all eligible predicted mass;
+conditional views renormalize each platform on the same declared comparison set. Common views use
+the identical set for every method. Differences may reflect platform effects, selection and estimator
+bias. One sample's cross-platform agreement does not establish biological reproducibility or truth.
 
-Transcripts are keyed by intron chain rather than by transcript identifier, because StringTie assigns
-its own identifiers that do not correspond between runs. Agreement is measured on multi-exon
-structures a method reports on both platforms.
-
-Usage: uv run python eval_quant_real.py --run-dir ../data/wtc11/run --out ../reports/wtc11_quant.tsv
+Usage: uv run python eval_quant_real.py --manifest real.manifest.json --out quant.tsv
+Legacy input layout: --run-dir ../data/wtc11/run --out quant.tsv
 """
-
 import argparse
 import collections
-import os
+from pathlib import Path
 
-import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+
+from quant_utils import (attribute_values, chain_key, load_method, load_transcripts, normalize,
+                         read_count_table, read_manifest, score_view, spec_entry, write_provenance)
 
 
 def structures(path):
-    """intron chain -> transcript id, for multi-exon transcripts."""
-    exons = collections.defaultdict(list)
-    meta = {}
-    with open(path) as f:
-        for line in f:
-            if line.startswith("#"):
-                continue
-            a = line.rstrip("\n").split("\t")
-            if len(a) < 9 or a[2] != "exon" or 'transcript_id "' not in a[8]:
-                continue
-            t = a[8].split('transcript_id "')[1].split('"')[0]
-            exons[t].append((int(a[3]) - 1, int(a[4])))
-            meta[t] = (a[0], a[6])
-    out = {}
-    for t, e in exons.items():
-        if len(e) < 2:
-            continue
-        e.sort()
-        chain = (meta[t][0], meta[t][1]) + tuple(x for p, q in zip(e, e[1:]) for x in (p[1], q[0]))
-        out[t] = chain
-    return out
+    """Compatibility helper: transcript id -> exact chrom/strand/intron-chain key."""
+    return {t:chain_key(v) for t,v in load_transcripts(path).items() if chain_key(v) is not None}
 
 
 def gtf_attr(path, key):
-    out = {}
-    with open(path) as f:
-        for line in f:
-            if "\ttranscript\t" not in line:
-                continue
-            at = line.split("\t")[8]
-            if key + ' "' not in at or 'transcript_id "' not in at:
-                continue
-            t = at.split('transcript_id "')[1].split('"')[0]
-            try:
-                out[t] = float(at.split(key + ' "')[1].split('"')[0])
-            except ValueError:
-                pass
-    return out
+    return attribute_values(path, key).to_dict()
 
 
 def table(path):
-    d = pd.read_csv(path, sep="\t")
-    return dict(zip(d[d.columns[0]].astype(str), d[d.columns[-1]].astype(float)))
+    """Compatibility helper for legacy end-support scripts; one explicitly numeric final column."""
+    d = pd.read_csv(path, sep='\t', comment='#', nrows=0)
+    return read_count_table(path, d.columns[0], d.columns[-1]).to_dict()
 
 
 def by_chain(gtf, values):
-    """Sum abundance over transcripts sharing an intron chain."""
-    chains = structures(gtf)
     out = collections.defaultdict(float)
-    for t, ch in chains.items():
-        if t in values:
-            out[ch] += values[t]
+    for t,ch in structures(gtf).items():
+        if t not in values:
+            raise ValueError(f'{gtf}: missing quantification for {t}')
+        out[ch] += values[t]
     return dict(out)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--run-dir", required=True)
-    ap.add_argument("--out", required=True)
-    a = ap.parse_args()
-    pd.set_option("display.width", 250)
-
-    est = {}
-    for ds in ["pacbio", "ont"]:
-        b = os.path.join(a.run_dir, ds)
-        g = f"{b}/oracle/solve.lambda256.g0-rep.gtf"
-        if os.path.exists(g):
-            est[("ours", ds)] = by_chain(g, gtf_attr(g, "theta"))
-        g, v = f"{b}/baselines/bambu/bambu.expressed.gtf", f"{b}/baselines/bambu/counts_transcript.txt"
-        if os.path.exists(g) and os.path.exists(v):
-            est[("bambu", ds)] = by_chain(g, table(v))
-        g = f"{b}/baselines/stringtie3.gtf"
-        if os.path.exists(g):
-            est[("stringtie3", ds)] = by_chain(g, gtf_attr(g, "TPM"))
-        g, v = f"{b}/baselines/isoquant/OUT/OUT.transcript_models.gtf", f"{b}/baselines/isoquant/OUT/OUT.discovered_transcript_tpm.tsv"
-        if os.path.exists(g) and os.path.exists(v):
-            est[("isoquant", ds)] = by_chain(g, table(v))
-
+def evaluate(est, datasets=('pacbio','ont')):
+    pds, ods = datasets
+    names = sorted({m for m,ds in est})
+    if not names or any((m,ds) not in est for m in names for ds in datasets):
+        raise ValueError('every method must have both datasets; incomplete method pairs are not skipped')
+    vals = {key:normalize(v) for key,v in est.items()}
+    common = set.intersection(*(set(v) for v in vals.values()))
+    universe = set.union(*(set(v) for v in vals.values()))
     rows = []
-    for m in sorted({k[0] for k in est}):
-        p, o = est.get((m, "pacbio")), est.get((m, "ont"))
-        if not p or not o:
-            continue
-        shared = sorted(set(p) & set(o))
-        if len(shared) < 100:
-            continue
-        x = np.array([p[t] for t in shared], float)
-        y = np.array([o[t] for t in shared], float)
-        x = x / x.sum() * 1e6
-        y = y / y.sum() * 1e6
-        both = (x > 0) & (y > 0)
-        lx, ly = np.log2(x[both] + 1), np.log2(y[both] + 1)
-        rows.append(dict(
-            method=m, shared_structures=len(shared), both_nonzero=int(both.sum()),
-            spearman=spearmanr(x, y).statistic,
-            pearson_log=float(np.corrcoef(lx, ly)[0, 1]),
-            median_fold_diff=float(2 ** np.median(np.abs(lx - ly))),
-            within_2x=float((np.abs(lx - ly) <= 1).mean()),
-        ))
-    out = pd.DataFrame(rows).sort_values("spearman", ascending=False)
-    print("agreement between the two platforms, on structures each method reports on both:")
-    print(out.round(4).to_string(index=False))
-    out.to_csv(a.out, sep="\t", index=False, float_format="%.4f")
+    for name in names:
+        p,o = vals[name,pds], vals[name,ods]
+        shared = set(p)&set(o)
+        for view,keys,conditional in [
+            ('method_shared_global',shared,False), ('method_shared_conditional',shared,True),
+            ('common_global',common,False), ('common_conditional',common,True), ('union_global',universe,False),
+        ]:
+            rows.append(dict(**score_view(name,view,p,o,keys,conditional), dataset_x=pds, dataset_y=ods,
+                             n_pred_x=len(p), n_pred_y=len(o), n_shared=len(shared),
+                             exclusive_mass_x=sum(v for k,v in p.items() if k not in o)/1e6,
+                             exclusive_mass_y=sum(v for k,v in o.items() if k not in p)/1e6))
+    return pd.DataFrame(rows)
 
 
-if __name__ == "__main__":
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument('--manifest')
+    g.add_argument('--run-dir')
+    ap.add_argument('--datasets', nargs=2, default=['pacbio','ont'])
+    ap.add_argument('--quantity', choices=['native','count_support'], default='native')
+    ap.add_argument('--include-mono', action='store_true')
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    inputs = []
+    if a.manifest:
+        m = read_manifest(a.manifest, 'real')
+        entries = m['methods']
+        inputs.append(a.manifest)
+    else:
+        entries = []
+        for ds in a.datasets:
+            b = Path(a.run_dir)/ds
+            for spec in [f'marlin={b}:marlin', f'bambu={b}/baselines/bambu/bambu.expressed.gtf:bambu',
+                         f'isoquant={b}/baselines/isoquant/OUT/OUT.transcript_models.gtf:isoquant',
+                         f'stringtie3={b}/baselines/stringtie3.gtf:stringtie']:
+                entries.append(dict(**spec_entry(spec), dataset=ds))
+    est, audits = {}, []
+    for e in entries:
+        key = (e['name'],e['dataset'])
+        if key in est or e['dataset'] not in a.datasets:
+            raise ValueError(f'duplicate or unexpected method/dataset {key}')
+        vals,audit,files = load_method(e,a.include_mono,a.quantity)
+        est[key] = vals
+        audits.append(audit)
+        inputs += files
+    out = evaluate(est,a.datasets)
+    out.insert(2,'quantity',a.quantity)
+    out.to_csv(a.out,sep='\t',index=False,float_format='%.8g')
+    write_provenance(a.out,inputs,dict(schema='cross_platform_chain_quantification_v2',quantity=a.quantity,
+                     datasets=a.datasets,include_mono=a.include_mono,methods=audits,
+                     caveat='Agreement is not accuracy; platform effects and discovery selection remain. Count tools and StringTie TPM have different observation models. count_support substitutes StringTie transfrag support as a sensitivity check.'))
+    print(out[['method','view','n','spearman','median_fold_difference_positive','median_fold_difference_log2p1','within_2fold_either']].to_string(index=False))
+
+
+if __name__ == '__main__':
     main()

@@ -1,16 +1,18 @@
-"""Is the evidence sufficient, for any method, to tell whether an annotated transcript is expressed?
+"""Cross-validated predictability of annotation expression from selected features.
 
 Every method that calls transcripts from long-read alignments sees the same thing: which reads are
 compatible with which candidate structures, where those reads start and end, and how deep the locus
 is. This script asks how much information that evidence carries about the quantity of interest, by
-fitting the strongest classifier we can to *observable* features only and measuring how well it
-separates expressed from unexpressed annotated transcripts. Because the classifier is trained with
-the truth labels it can only overstate what an actual method could do, so a low score is an upper
-bound on any method's achievable accuracy on that stratum, not a statement about our model.
+fitting supervised classifiers to selected observable and Marlin-derived features and measuring how
+well they separate expressed from unexpressed annotated transcripts on held-out loci. These scores
+are conditional on this feature set, candidate set, data distribution and classifier family. They
+are not an information-theoretic upper bound on other methods, and a low score does not establish
+non-identifiability: unmodeled read evidence or a better classifier may improve prediction.
 
 The stratification that matters is whether a transcript has any read compatible with it and with no
 other fitted candidate ("unique" evidence). The claim to be tested is that without such a read the
-evidence is nearly uninformative.
+selected features predict expression less well. Model-derived features make this a diagnostic of
+the current pipeline rather than a method-independent limit.
 
 Usage: uv run python identifiability.py --identify solve.identify.tsv --stats loci.stats.tsv \
          --panel panel.tsv --expressed expressed_ids.txt --annotation annotation.gtf \

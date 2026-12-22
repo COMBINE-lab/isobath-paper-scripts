@@ -1,98 +1,106 @@
-"""Precision-recall for novel discovery on SIRV, sweeping each method's own knob.
+"""SIRV withheld-transcript discovery with explicit matching and operating-point provenance.
 
-The SIRV insufficient regime withholds 40% of the isoforms; a method must discover them. Reporting a
-single operating point per method is misleading, because each method's default sits at a different
-place on its own trade-off curve, and Bambu's default is not calibrated for a seven-gene reference (see
-sirv_ndr_curve.py). This script sweeps the knob each method exposes -- Bambu's novel discovery rate,
-our novel-abundance floor -- and reports precision and recall over the withheld isoforms for each
-setting, so the curves can be compared rather than two arbitrary points.
-
-Usage: uv run python sirv_discovery_pr.py [--out ../reports/sirv_discovery_pr.tsv]
+Full transcript recovery uses one-to-one chrom/strand/chain matching with endpoint tolerance;
+all withheld IDs, including monoexons and alternate ends, remain in its denominator. Annotation
+novelty is structural, never inferred from tool-specific IDs. Some withheld structures may be
+indistinguishable from retained annotation at the declared tolerance; their number is reported.
+Marlin theta filters here are posthoc filters of saved calls, not refitted operating points.
 """
-
 import argparse
-import collections
 import glob
-import os
+from pathlib import Path
 import re
 
 import pandas as pd
 
-ROOT = "/scratch1/txp-discovery-recomb2027/"
+from transcript_matching import known_ids, load_transcripts, match_transcripts
+
+ROOT = Path("/scratch1/txp-discovery-recomb2027")
 
 
-def read_gtf(path):
-    exons = collections.defaultdict(list)
-    attrs = {}
-    with open(path) as f:
-        for line in f:
-            a = line.rstrip("\n").split("\t")
-            if len(a) < 9 or 'transcript_id "' not in a[8]:
-                continue
-            t = a[8].split('transcript_id "')[1].split('"')[0]
-            if a[2] == "exon":
-                exons[t].append((int(a[3]), int(a[4])))
-            elif a[2] == "transcript":
-                attrs[t] = a[8]
-    return exons, attrs
+def transcript_attributes(path):
+    attrs={}
+    with open(path) as handle:
+        for line in handle:
+            a=line.rstrip("\n").split("\t")
+            if len(a)==9 and a[2]=="transcript":
+                values=dict(re.findall(r'(\w+)\s+"([^"]*)"',a[8]))
+                if "transcript_id" in values:
+                    attrs[values["transcript_id"]]=values
+    return attrs
 
 
-def intron_chain(ex):
-    ex = sorted(ex)
-    return tuple(x for a, b in zip(ex, ex[1:]) for x in (a[1], b[0]))
+def score_withheld(pred,truth,annotation,held,end_tol=50,annotation_end_tol=50,chain_only=False):
+    retained={tid:tx for tid,tx in pred.items() if not chain_only or len(tx.exons)>1}
+    target={tid:tx for tid,tx in truth.items() if tid in held and (not chain_only or len(tx.exons)>1)}
+    known=known_ids(retained,annotation,None if chain_only else annotation_end_tol)
+    novel={tid:tx for tid,tx in retained.items() if tid not in known}
+    matches=match_transcripts(novel,target,None if chain_only else end_tol)
+    allmatches=match_transcripts(retained,truth,None if chain_only else end_tol)
+    recovered_all=len(set(allmatches.values())&set(target))
+    count=len(matches)
+    return dict(metric="intron_chain" if chain_only else "full",n_novel=len(novel),recovered=count,withheld_total=len(target),
+                withheld_recovered_among_all_calls=recovered_all,
+                withheld_indistinguishable_from_annotation=len(known_ids(target,annotation,None if chain_only else annotation_end_tol)),
+                precision=count/max(len(novel),1),recall=count/max(len(target),1),
+                f1=2*count/(len(novel)+len(target)) if novel or target else 0.0,
+                end_tolerance=None if chain_only else end_tol,annotation_end_tolerance=None if chain_only else annotation_end_tol,
+                evaluation_unit="multi_exon_transcript" if chain_only else "transcript_including_mono")
 
 
-def attr(s, k):
-    return s.split(k + ' "')[1].split('"')[0] if s and k + ' "' in s else None
+def inputs(root):
+    truth=load_transcripts(root/"data/sirv/SIRV_Set4_Norm_Sequences_20210507/SIRV_isoforms_multi-fasta-annotation_C_20210507.gtf")
+    held=set((root/"data/sirv/ann/withheld_ids.txt").read_text().split())
+    if held-set(truth):
+        raise ValueError(f"withheld IDs absent from truth: {sorted(held-set(truth))}")
+    return truth,held
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="../reports/sirv_discovery_pr.tsv")
-    a = ap.parse_args()
-    pd.set_option("display.width", 250)
-
-    truth, _ = read_gtf(ROOT + "data/sirv/SIRV_Set4_Norm_Sequences_20210507/SIRV_isoforms_multi-fasta-annotation_C_20210507.gtf")
-    held = {l.strip() for l in open(ROOT + "data/sirv/ann/withheld_ids.txt") if l.strip()}
-    withheld = {intron_chain(truth[t]) for t in held if len(truth[t]) > 1}
-
-    rows = []
-    for ds in ["pacbio", "ont"]:
-        # Bambu, swept over its novel discovery rate.
-        for d in sorted(glob.glob(f"{ROOT}data/sirv/run/{ds}/insufficient/baselines/bambu*")):
-            gtf = os.path.join(d, "bambu.expressed.gtf")
-            if not os.path.exists(gtf):
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root",type=Path,default=ROOT)
+    ap.add_argument("--end-tol",type=int,default=50)
+    ap.add_argument("--annotation-end-tol",type=int,default=50)
+    ap.add_argument("--out",default="../reports/sirv_discovery_pr.tsv")
+    a=ap.parse_args()
+    truth,held=inputs(a.root)
+    annotation=load_transcripts(a.root/"data/sirv/ann/insufficient.gtf")
+    complete=load_transcripts(a.root/"data/sirv/ann/complete.gtf")
+    rows=[]
+    def add(ds,method,setting,kind,gtf,pred,complete_pred=None):
+        for chain_only in (False,True):
+            row=score_withheld(pred,truth,annotation,held,a.end_tol,a.annotation_end_tol,chain_only)
+            row.update(dataset=ds,method=method,setting=setting,setting_kind=kind,input_gtf=str(gtf))
+            if complete_pred is not None:
+                cp={t:tx for t,tx in complete_pred.items() if not chain_only or len(tx.exons)>1}
+                row["complete_regime_annotation_novel_calls"]=len(set(cp)-known_ids(cp,complete,None if chain_only else a.annotation_end_tol))
+                row["complete_regime_unmatched_truth_calls"]=len(cp)-len(match_transcripts(cp,truth,None if chain_only else a.end_tol))
+            rows.append(row)
+    for ds in ("pacbio","ont"):
+        base=a.root/"data/sirv/run"/ds
+        for d in sorted((base/"insufficient/baselines").glob("bambu*")):
+            gtf=d/"bambu.expressed.gtf"
+            if not gtf.exists():
                 continue
-            m = re.search(r"bambu_ndr([\d.]+)$", d)
-            ex, _ = read_gtf(gtf)
-            novel = [t for t in ex if t.startswith("Bambu") and len(ex[t]) > 1]
-            chains = {intron_chain(ex[t]) for t in novel}
-            complete_false = None
-            cd = d.replace("/insufficient/", "/complete/")
-            if os.path.exists(cd + "/bambu.expressed.gtf"):
-                cex, _ = read_gtf(cd + "/bambu.expressed.gtf")
-                complete_false = sum(1 for t in cex if t.startswith("Bambu"))
-            rows.append(dict(dataset=ds, method="bambu", setting=("NDR " + m.group(1)) if m else "NDR default",
-                             n_novel=len(novel), recovered=len(chains & withheld),
-                             complete_regime_false=complete_false))
-        # Ours, swept over the novel-abundance floor.
-        px, pa = read_gtf(f"{ROOT}data/sirv/run/{ds}/insufficient/oracle/solve.lambda256.g0-rep.gtf")
-        cx, ca = read_gtf(f"{ROOT}data/sirv/run/{ds}/complete/oracle/solve.lambda256.g0-rep.gtf")
-        for th in [0.0, 0.01, 0.02, 0.05, 0.10]:
-            novel = [t for t in px if attr(pa[t], "annotated_id") == "." and float(attr(pa[t], "theta")) >= th and len(px[t]) > 1]
-            chains = {intron_chain(px[t]) for t in novel}
-            cf = sum(1 for t in cx if attr(ca[t], "annotated_id") == "." and float(attr(ca[t], "theta")) >= th)
-            rows.append(dict(dataset=ds, method="ours", setting=f"novel-min-theta {th}",
-                             n_novel=len(novel), recovered=len(chains & withheld), complete_regime_false=cf))
-
-    out = pd.DataFrame(rows)
-    out["precision"] = out.recovered / out.n_novel.clip(lower=1)
-    out["recall"] = out.recovered / len(withheld)
-    out["f1"] = 2 * out.precision * out.recall / (out.precision + out.recall).replace(0, pd.NA)
-    print(f"{len(withheld)} withheld multi-exon isoforms to discover\n")
-    print(out.round(3).to_string(index=False))
-    out.to_csv(a.out, sep="\t", index=False, float_format="%.4f")
+            ndr=re.search(r"bambu_ndr([\d.]+)$",d.name)
+            cg=base/"complete/baselines"/d.name/"bambu.expressed.gtf"
+            add(ds,"bambu","NDR "+ndr.group(1) if ndr else "NDR default","assembler_ndr_rerun",gtf,
+                load_transcripts(gtf),load_transcripts(cg) if cg.exists() else None)
+        pg=base/"insufficient/oracle/solve.lambda256.g0-rep.gtf"
+        cg=base/"complete/oracle/solve.lambda256.g0-rep.gtf"
+        pred,attrs=load_transcripts(pg),transcript_attributes(pg)
+        cp,ca=load_transcripts(cg),transcript_attributes(cg)
+        for th in (0.,.01,.02,.05,.10):
+            # Preserve known calls; threshold only structurally novel calls.
+            known=known_ids(pred,annotation,a.annotation_end_tol)
+            cknown=known_ids(cp,complete,a.annotation_end_tol)
+            filtered={t:tx for t,tx in pred.items() if t in known or float(attrs.get(t,{}).get("theta","nan"))>=th}
+            cfiltered={t:tx for t,tx in cp.items() if t in cknown or float(ca.get(t,{}).get("theta","nan"))>=th}
+            add(ds,"ours",f"theta >= {th}","posthoc_saved_assembly_filter",pg,filtered,cfiltered)
+    out=pd.DataFrame(rows)
+    out.to_csv(a.out,sep="\t",index=False,float_format="%.6f")
+    print(out.to_string(index=False))
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

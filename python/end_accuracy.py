@@ -1,92 +1,69 @@
-"""How accurately does each method place transcript ends?
+"""Endpoint error conditional on one-to-one chain recovery by every evaluated method.
 
-The corroboration rates reported for real data answer a different question than they appear to. They
-count how often a reported end falls inside a CAGE peak or a poly(A) cluster, which depends on how
-many transcripts a method reports, on which ones it chose, and on whether it moves ends off the
-annotation at all: a method that always emits the annotation's own coordinates inherits whatever
-support the annotation has and never risks anything.
-
-On simulated data the true ends are known, so end placement can be measured directly. This script
-takes the transcripts that *every* method identified correctly, matched by intron chain, and reports
-the distance from each method's reported end to the true end. The comparison is paired: the same
-transcript, the same truth, one number per method, so neither the number of calls nor the choice of
-which transcripts to report can enter. Distances are reported rather than hit rates because a hit
-rate at a fixed tolerance hides whether a method is off by 5 bases or 500.
-
-Usage: uv run python end_accuracy.py --truth truth_expressed.gtf \
-         --pred isobath=a.gtf bambu=b.gtf ... --out end_accuracy.tsv
+Distinct transcripts sharing an intron chain retain their multiplicity. For each method matching
+maximizes chain recovery, then minimizes total endpoint error; comparison uses the intersection of
+matched truth IDs. This is a conditional, truth-assisted pairing diagnostic, not discovery accuracy.
+Use novel_end_tradeoff.py to score discovery and endpoint agreement jointly.
 """
-
 import argparse
-import collections
+import warnings
 
 import numpy as np
 import pandas as pd
 
-from eval_real import read_gtf, intron_chain, ends
+from transcript_matching import chain_key, known_ids, load_transcripts, match_transcripts
 
 
 def by_chain(path):
-    """intron chain -> (5' end, 3' end). Where a method reports several transcripts with the same
-    chain, the widest is taken, which is the most favourable reading for that method."""
+    """Legacy widest-per-chain view, retained only for historical exploratory callers."""
+    warnings.warn("by_chain collapses endpoint variants; use one-to-one transcript matching for evaluation", DeprecationWarning, stacklevel=2)
     out = {}
-    for t, (chrom, strand, ex) in read_gtf(path).items():
-        if len(ex) < 2:
-            continue
-        ch = intron_chain(chrom, strand, ex)
-        span = ex[-1][1] - ex[0][0]
-        if ch not in out or span > out[ch][2]:
-            out[ch] = (*ends(strand, ex), span)
-    return {k: (v[0], v[1]) for k, v in out.items()}
+    for tid, tx in sorted(load_transcripts(path).items()):
+        key = chain_key(tx)
+        if key is not None and (key not in out or tx.end - tx.start > out[key][2]):
+            out[key] = (*tx.ends, tx.end - tx.start)
+    return {k: v[:2] for k, v in out.items()}
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--truth", required=True)
-    ap.add_argument("--pred", nargs="+", required=True, help="name=path")
+    ap.add_argument("--pred", nargs="+", required=True)
+    ap.add_argument("--annotation", help="optional annotation-chain novelty strata")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    pd.set_option("display.width", 250)
-
-    truth = by_chain(a.truth)
-    preds = {}
+    truth = {t: tx for t, tx in load_transcripts(a.truth).items() if len(tx.exons) > 1}
+    annotation = load_transcripts(a.annotation) if a.annotation else {}
+    known = known_ids(truth, annotation)
+    preds, pairing = {}, {}
     for spec in a.pred:
         name, path = spec.split("=", 1)
-        preds[name] = by_chain(path)
-        print(f"{name}: {len(preds[name])} multi-exon chains")
-
-    common = sorted(set(truth) & set.intersection(*(set(v) for v in preds.values())))
-    print(f"\ncommon to truth and all {len(preds)} methods: {len(common)} transcripts\n")
-
-    d5 = {m: np.array([abs(preds[m][c][0] - truth[c][0]) for c in common], float) for m in preds}
-    d3 = {m: np.array([abs(preds[m][c][1] - truth[c][1]) for c in common], float) for m in preds}
-    rows = []
-    for m in preds:
-        rows.append(dict(
-            method=m, n=len(common),
-            median_5p=np.median(d5[m]), median_3p=np.median(d3[m]),
-            exact_5p=(d5[m] == 0).mean(), exact_3p=(d3[m] == 0).mean(),
-            within10_5p=(d5[m] <= 10).mean(), within10_3p=(d3[m] <= 10).mean(),
-            within50_both=((d5[m] <= 50) & (d3[m] <= 50)).mean(),
-            mean_total=float(np.mean(d5[m] + d3[m])),
-        ))
-    out = pd.DataFrame(rows).sort_values("within50_both", ascending=False)
-    print("end placement against the true ends, same transcripts for every method:")
-    print(out.round(4).to_string(index=False))
-
-    # Paired comparison: on each transcript, whose end is closer?
-    names = list(preds)
-    if "isobath" in names:
-        print("\npaired, per transcript: how often is isobath's end closer to the truth?")
-        for m in names:
-            if m == "isobath":
-                continue
-            for lab, d in [("5'", d5), ("3'", d3)]:
-                ours, theirs = d["isobath"], d[m]
-                win = float((ours < theirs).mean())
-                tie = float((ours == theirs).mean())
-                print(f"  vs {m:11s} {lab}: isobath closer {win:.3f}, tie {tie:.3f}, {m} closer {1 - win - tie:.3f}")
-    out.to_csv(a.out, sep="\t", index=False, float_format="%.4f")
+        if name in preds:
+            ap.error(f"duplicate method name: {name}")
+        preds[name] = {t: tx for t, tx in load_transcripts(path).items() if len(tx.exons) > 1}
+        pairing[name] = {tid: q for q, tid in match_transcripts(preds[name], truth).items()}
+    common = set.intersection(*(set(v) for v in pairing.values())) if pairing else set()
+    rows, pairs = [], []
+    strata = {"all": common}
+    if a.annotation:
+        strata.update(known_chain=common & known, novel_chain=common - known)
+    for name, pred in preds.items():
+        for tid, q in sorted(pairing[name].items()):
+            d5, d3 = (abs(x-y) for x,y in zip(pred[q].ends, truth[tid].ends))
+            pairs.append(dict(method=name, transcript=tid, pred=q, error_5p=d5, error_3p=d3, common_to_all=tid in common))
+        for stratum, tids in strata.items():
+            distance = np.array([[abs(x-y) for x,y in zip(pred[pairing[name][tid]].ends, truth[tid].ends)] for tid in sorted(tids)], dtype=float).reshape(-1,2)
+            d5, d3 = distance[:,0], distance[:,1]
+            mean = lambda x: float(np.mean(x)) if len(x) else np.nan
+            rows.append(dict(method=name, stratum=stratum, cohort="conditional_common_truth_transcript_recovery", pairing="one_to_one_min_endpoint_distance",
+                             n=len(tids), n_matched_method=len(pairing[name]), n_truth=len(truth),
+                             median_5p=float(np.median(d5)) if len(d5) else np.nan, median_3p=float(np.median(d3)) if len(d3) else np.nan,
+                             exact_5p=mean(d5==0), exact_3p=mean(d3==0), within10_5p=mean(d5<=10), within10_3p=mean(d3<=10),
+                             within50_both=mean((d5<=50)&(d3<=50)), mean_total=mean(d5+d3)))
+    out = pd.DataFrame(rows)
+    out.to_csv(a.out, sep="\t", index=False, float_format="%.6f")
+    pd.DataFrame(pairs, columns=["method","transcript","pred","error_5p","error_3p","common_to_all"]).to_csv(a.out.removesuffix(".tsv") + ".pairs.tsv", sep="\t", index=False)
+    print(out.to_string(index=False))
 
 
 if __name__ == "__main__":
