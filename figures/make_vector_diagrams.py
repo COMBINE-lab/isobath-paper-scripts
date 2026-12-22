@@ -1080,7 +1080,7 @@ def build_fig3a():
     # Two nested sub-pills inside showing exact relationship c_p = clip(c_base - l_p)
     s.rect(468, 86, 186, 36, fill=C["slate_soft"], stroke=C["stone"], sw=0.9, rx=4)
     s.rich_text(561, 101, [("BIC Complexity  ", ""), ("c", "it"), ("base", "sub")], size=9.4, weight="bold", fill=C["slate"], anchor="middle")
-    s.text(561, 115, "Occam's razor on active paths", size=8.2, fill=C["graphite"], anchor="middle")
+    s.text(561, 115, "Depth- & junction-scaled penalty", size=8.2, fill=C["graphite"], anchor="middle")
 
     s.text(668, 109, "−", size=16.0, weight="bold", fill=C["ink"], anchor="middle")
 
