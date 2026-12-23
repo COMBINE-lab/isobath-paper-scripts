@@ -5,6 +5,7 @@ and ambiguity-family containment/coverage on the held-out 180-gene simulation.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -14,11 +15,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path("/scratch1/txp-discovery-recomb2027")
-MARLIN = ROOT / "cache/cargo-target-r43c/release/marlin"
+ROOT = Path(os.environ.get("TXP_ROOT", "/scratch1/txp-discovery-recomb2027"))
+ISOBATH = Path(os.environ.get("ISOBATH_BIN", "isobath"))
 GENOME = ROOT / "data/refs/GRCh38.primary_assembly.genome.fa"
 SIM_DIR = ROOT / "experiments/revision_r2/independent_simulation"
-OUT = ROOT / "cache/revision_r4/intervals_eval"
+OUT = ROOT / "cache/revision_r4/intervals_eval_v02"
 
 DATASETS = [
     "r2_validation_high_quality_r1",
@@ -88,12 +89,14 @@ def run_marlin_intervals(ds: str) -> tuple[Path, float]:
     if id_tsv.exists() and meta.exists():
         return out_dir, json.loads(meta.read_text())["wall_seconds"]
     ds_dir = SIM_DIR / ds
+    preset = "pacbio" if "high_quality" in ds else "ont"
     cmd = [
-        str(MARLIN),
+        str(ISOBATH),
         "assemble",
         "--bam", str(ds_dir / "reads.bam"),
         "--gtf", str(ds_dir / "annotation.gtf"),
         "--genome", str(GENOME),
+        "--preset", preset,
         "--out-dir", str(out_dir),
         "--threads", "16",
         "--intervals", "true",

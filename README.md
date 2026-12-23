@@ -2,14 +2,14 @@
 
 Benchmark runners, evaluation utilities, prior-training scripts, and figure generators used to produce
 the results in [`isobath-paper`](https://github.com/COMBINE-lab/isobath-paper). The tool itself lives
-in [`isobath`](https://github.com/COMBINE-lab/isobath) (`v0.1.1`, also available via Bioconda and
+in [`isobath`](https://github.com/COMBINE-lab/isobath) (`v0.2.0`, also available via Bioconda and
 crates.io).
 
 ## Software versions
 
 | Tool | Version / source |
 |---|---|
-| **Isobath** | `0.1.1` (`conda install -c bioconda isobath`, `cargo install isobath-cli`, or built from [`COMBINE-lab/isobath`](https://github.com/COMBINE-lab/isobath)) |
+| **Isobath** | `0.2.0` (`conda install -c bioconda isobath`, `cargo install isobath-cli`, or built from [`COMBINE-lab/isobath`](https://github.com/COMBINE-lab/isobath)) |
 | **IsoQuant** | `4.0.0` (`--complete_genedb` in guided mode, omitted in *de novo* mode; `--data_type pacbio_ccs` or `nanopore`) |
 | **Bambu** | `3.12.1` (R / Bioconductor; `discovery=TRUE, quant=TRUE`, filtered to expressed transcripts via `python/bambu_filter.py`; reference-guided only) |
 | **StringTie3** | `3.0.3` (`-L -G` in guided mode, `-L` in *de novo* mode) |
@@ -22,7 +22,7 @@ workspace layout.
 
 ## Reference-guided, annotation-free, and cohort commands
 
-The exact `isobath 0.1.1` commands documented in Supplementary Section S1.4:
+The exact `isobath 0.2.0` commands documented in Supplementary Section S1.4:
 
 ```sh
 # Reference-guided single-sample assembly
@@ -64,21 +64,15 @@ isobath solve-cohort --loci s1.loci.jsonl.gz,s2.loci.jsonl.gz --names s1,s2 --ou
 | Paper item | Benchmark / generator script |
 |---|---|
 | **Figs. 1–6** (method schematics) | `figures/make_vector_diagrams.py` |
-| **Fig. 3c** (optimization trajectory) | `figures/make_subpanel_figures.py` |
-| **Fig. 7a–c** (12-cell Truncation × Annotation-Jitter phase diagram) | `scripts/phase_diagram/` (`build_offsets.py`, `build_reads.py`, `jitter_prob.py`, `run_marlin_bayes.py`, `run_competitors_pd.py`, `score_pd.py`, `aggregate_bayes.py`) |
-| **Fig. 7d, Table 1** (genome-wide LRGASP PacBio 2-fold CV) | `scripts/run_r4_2_dev_gate.py`, `python/eval_gtf.py` |
-| **Fig. 7e, Table S1** (realistic truncated ONT chr1–8, all 4 tools) | `scripts/run_r4_2_dev_gate.py`, `scripts/retime_isobath_011_and_bambu_gaps.py` |
-| **Table S2** (4-sample biological SIRV cohort vs. Bambu, StringTie3, IsoQuant) | `scripts/run_sirv_cohort_competitors.py` |
-| **Fig. 8a–f, Table 2, Table S3** (3-platform human UHRR, TUSCO & TUSCO-novel) | `scripts/run_tusco_uhrr.py`, `scripts/run_r4_2_dev_gate.py`, `scripts/retime_isobath_011_and_bambu_gaps.py` |
-| **Table S4** (independent UHRR rep 2 & 85-gene replication) | `scripts/run_r4_2_blinded_verification.py` |
-| **Fig. 9a–b, Table 3** (held-out 180-gene simulated transcriptome) | `scripts/run_r4_1_sim_r2_holdout.py`, `scripts/run_r4_2_post_unblinding_check.py` |
-| **Fig. 9c–d, Table 4** (SG-NEx 6-library holdout & whole-library runtime) | `scripts/run_r4_1_sgnex_holdout.py`, `scripts/run_r4_2_post_unblinding_check.py`, `scripts/retime_isobath_011_and_bambu_gaps.py` |
-| **Fig. 10, Fig. S1, Table S10** (end-to-end scaling & solver optimization) | `scripts/retime_isobath_011_and_bambu_gaps.py`, `figures/make_subpanel_figures.py` |
-| **Fig. 11a, Table S5** (Oarfish 0.14.0 3×4 quantification factorial) | `scripts/run_oarfish_014_factorial.py` |
-| **Fig. 11b–d, Table 5, Tables S6–S8** (pure *de novo*, cross-species, self-withholding, prior ablations) | `scripts/prepare_cross_species_data.py`, `scripts/run_denovo_dev_bench.py`, `scripts/run_cross_species_bench.py` |
-| **Table S9** (conditional 95% profile-likelihood intervals & ambiguity families) | `scripts/eval_intervals_and_families.py` |
+| **Fig. 4c** (optimization trajectory) | `figures/make_subpanel_figures.py` |
+| **Fig. 7a–e, Table 1, Table S1** (12-cell phase diagram, genome-wide LRGASP PacBio 2-fold CV, realistic ONT chr1–8) | `scripts/v02_benchmarks/suite1_pd_gw_realont.py`, `scripts/phase_diagram/`, `python/eval_gtf.py` |
+| **Fig. 8a–f, Table 2, Tables S2–S3** (3-platform human UHRR, TUSCO & TUSCO-novel, 4-sample biological SIRV cohort) | `scripts/v02_benchmarks/suite2_uhrr_tusco_sirv.py`, `scripts/run_tusco_uhrr.py`, `scripts/run_sirv_cohort_competitors.py` |
+| **Fig. 9a–b, Fig. 10a, Table 3, Tables S4–S5, Table S9** (180-gene & 85-gene simulations, Oarfish 0.14.0 3×4 factorial, 95% profile-likelihood intervals) | `scripts/v02_benchmarks/suite3_sim180_85_intervals_oarfish.py`, `scripts/eval_intervals_and_families.py`, `scripts/run_oarfish_014_factorial.py` |
+| **Fig. 9c–d, Table 4, Table S5** (SG-NEx 6-library holdout, Oarfish factorial, HEYA8 concordance & whole-library runtime) | `scripts/v02_benchmarks/suite4_sgnex.py`, `scripts/run_r4_1_sgnex_holdout.py` |
+| **Fig. 10b–d, Table 5, Tables S6–S8** (pure *de novo*, cross-species, real mouse default/self-withholding, prior ablations) | `scripts/v02_benchmarks/suite5_cross_species_denovo_ablation.py`, `scripts/prepare_cross_species_data.py`, `scripts/run_cross_species_bench.py` |
+| **Fig. 11** (end-to-end discovery scaling) | `scripts/v02_benchmarks/suite1_pd_gw_realont.py`, `scripts/v02_benchmarks/suite2_uhrr_tusco_sirv.py`, `figures/make_subpanel_figures.py` |
 | **Embedded structural priors** (36-feature guided & 20-feature annotation-free GBDTs) | `scripts/train_gbdt_prior_multi.py`, `scripts/train_denovo_gbdt_prior.py` |
-| **All quantitative plot panels (Figs. 3c, 7–11, S1)** | `figures/make_subpanel_figures.py` |
+| **All quantitative plot panels (Figs. 4c, 7–11)** | `figures/make_subpanel_figures.py` |
 
 ## Repository layout
 
@@ -93,5 +87,5 @@ isobath solve-cohort --loci s1.loci.jsonl.gz,s2.loci.jsonl.gz --names s1,s2 --ou
 
 > **Note on historical cache identifiers:** Some benchmark scripts in `scripts/` retain pre-release
 > workspace directory names (such as `marlin_r4_*` and `revision_r4`) from before the software was
-> renamed to `isobath`; all published numbers correspond to `isobath` (`v0.1.1`) as documented in
-> `isobath-paper`.
+> renamed to `isobath`; all published numbers correspond to `isobath` (`v0.2.0`, reproduced by
+> `scripts/v02_benchmarks/suite{1..5}_*.py`) as documented in `isobath-paper`.
