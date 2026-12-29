@@ -221,7 +221,7 @@ def make_fig7_panels():
     style_ax(ax, "y")
     ont_metrics = ["Full-50 F1", "Intron-Chain F1"]
     ont_data = {
-        "Isobath":         [0.7402, 0.8686],
+        "Isobath":         [0.7465, 0.8794],
         "IsoQuant 4.0.0":  [0.6389, 0.8309],
         "Bambu 3.12.1":    [0.5129, 0.8092],
         "StringTie 3.0.3": [0.5970, 0.7684],
@@ -256,9 +256,9 @@ def make_fig8_panels():
     style_ax(ax, "y")
     chems = ["ONT R10\ncDNA", "ONT\nRNA004", "PacBio\nKinnex", "3-Plat\nCohort"]
     cx = np.arange(len(chems))
-    m_pa = [0.8818, 0.9269, 0.8125, 0.8173]
+    m_pa = [0.8766, 0.9270, 0.8203, 0.8173]
     s_pa = [0.7625, 0.8009, 0.5739, np.nan]
-    m_can = [0.9944, 0.9948, 0.9889, 0.9899]
+    m_can = [0.9962, 0.9961, 0.9835, 0.9899]
     ax.bar(cx - bw / 2, m_pa, width=bw, color=PAL["marlin"], edgecolor="#1C1917", lw=0.45)
     ax.bar(cx[:3] + bw / 2, s_pa[:3], width=bw, color=PAL["crimson"], edgecolor="#1C1917", lw=0.45, alpha=0.92)
     ax.scatter([0], [0.9289], color=PAL["ochre"], marker="s", s=28, edgecolor="#1C1917", lw=0.55, zorder=5)
@@ -279,7 +279,7 @@ def make_fig8_panels():
     style_ax(ax, "y")
     pairs = ["R10\nrep1–2", "Kinnex\nrep1–2", "R10 vs\nRNA004"]
     px = np.arange(len(pairs))
-    m_rep = [0.3322, 0.4697, 0.4248]
+    m_rep = [0.3336, 0.4830, 0.4357]
     s_rep = [0.2498, 0.2941, 0.3188]
     ax.bar(px - 0.19, m_rep, width=0.33, color=PAL["marlin"], edgecolor="#1C1917", lw=0.45)
     ax.bar(px + 0.19, s_rep, width=0.33, color=PAL["crimson"], edgecolor="#1C1917", lw=0.45, alpha=0.92)
@@ -320,17 +320,17 @@ def make_fig8_panels():
 
     tusco_specs = [
         ("fig8d_tusco_guided", "TUSCO guided (reference)", "TUSCO nrF1 (46 genes)", 1.07,
-         [0.8247, 0.8247, 0.7358, 0.7387],
+         [0.8247, 0.8454, 0.7800, 0.7387],
          [tusco["guided"][f"isoquant_{p}"]["all"]["nrF1"] / 100.0 for p in plats],
          [0.9072, 0.9072, 0.9109],
          [tusco["guided"][f"stringtie3_{p}"]["all"]["nrF1"] / 100.0 for p in plats]),
         ("fig8e_tusco_novel_all", "TUSCO-novel (all 46 masked)", "TUSCO-novel nrF1 (all 46)", 0.72,
-         [0.5111, 0.4146, 0.3095, 0.5609],
+         [0.5287, 0.4557, 0.3544, 0.5609],
          [tusco["novel"][f"isoquant_{p}"]["all"]["nrF1"] / 100.0 for p in plats],
          [0.3117, 0.3243, 0.2000],
          [tusco["novel"][f"stringtie3_{p}"]["all"]["nrF1"] / 100.0 for p in plats]),
         ("fig8f_tusco_novel_me", "TUSCO-novel (multi-exon)", "TUSCO-novel nrF1 (23 spliced)", 0.72,
-         [0.6038, 0.5556, 0.3200, 0.6158],
+         [0.6400, 0.6154, 0.3913, 0.6158],
          [tusco["novel"][f"isoquant_{p}"]["multi"]["nrF1"] / 100.0 for p in plats],
          [0.4615, 0.4800, 0.3043],
          [tusco["novel"][f"stringtie3_{p}"]["multi"]["nrF1"] / 100.0 for p in plats]),
@@ -385,12 +385,12 @@ def make_fig9_holdout_panels():
     x1 = np.arange(len(ds_keys))
     bw = 0.19
 
-    # (a) 180-gene Full-50 F1 (isobath v0.3.0)
+    # (a) 180-gene Full-50 F1 (isobath v0.4.0)
     fig, ax = plt.subplots(figsize=(3.45, 2.05))
     style_ax(ax, "y")
     s50 = sim_s[(sim_s.metric == "full") & (sim_s.end_tolerance.astype(str) == "50") & (sim_s.stratum == "all")]
     piv_f1 = s50.pivot(index="dataset", columns="method", values="f1")
-    for k, v in zip(ds_keys, [0.9375, 0.9252, 0.9006, 0.8976]):
+    for k, v in zip(ds_keys, [0.9364, 0.9291, 0.8975, 0.8935]):
         piv_f1.loc[k, "marlin_r4_1"] = v
     for i, (m, col) in enumerate(zip(methods, mcols)):
         vals = [float(piv_f1.loc[d, m]) for d in ds_keys]
@@ -408,11 +408,11 @@ def make_fig9_holdout_panels():
     ax.set_title("Held-out 180-gene sim: Full-50 F1", loc="left", pad=4, fontsize=7.8)
     save_panel(fig, "fig9a_sim180_f1")
 
-    # (b) 180-gene Expressed MARD (isobath v0.3.0)
+    # (b) 180-gene Expressed MARD (isobath v0.4.0)
     fig, ax = plt.subplots(figsize=(3.45, 2.05))
     style_ax(ax, "y")
     qg = sim_q[sim_q.view == "expressed_global"].pivot(index="dataset", columns="method", values="mard")
-    for k, v in zip(ds_keys, [0.1428, 0.1465, 0.2042, 0.2027]):
+    for k, v in zip(ds_keys, [0.1408, 0.1368, 0.2046, 0.2030]):
         qg.loc[k, "marlin_r4_1"] = v
     for i, (m, col) in enumerate(zip(methods, mcols)):
         vals = [float(qg.loc[d, m]) for d in ds_keys]
@@ -501,11 +501,11 @@ def make_fig9_holdout_panels():
 
 def make_fig10_runtime_panels():
     """Fig 10 (in paper): End-to-end discovery runtime (a) & solver speedups (b)."""
-    # (a) End-to-end runtime (isobath 0.3.0 default phased DP, StringTie 3.0.3, Bambu 3.12.1, IsoQuant 4.0.0)
+    # (a) End-to-end runtime (isobath default phased DP, StringTie 3.0.3, Bambu 3.12.1, IsoQuant 4.0.0)
     fig, ax = plt.subplots(figsize=(3.25, 2.48))
     style_ax(ax, "x")
-    tools = ["Isobath 0.3.0", "StringTie 3.0.3", "Bambu 3.12.1", "IsoQuant 4.0.0"]
-    t_t1 = [47.5, 40.0, 258.0, 684.0]
+    tools = ["Isobath", "StringTie 3.0.3", "Bambu 3.12.1", "IsoQuant 4.0.0"]
+    t_t1 = [49.6, 40.0, 258.0, 684.0]
     t_r10 = [40.4, 45.0, np.nan, 680.0]
     ty = np.arange(len(tools))[::-1]
     ax.barh(ty + 0.17, t_t1, height=0.31, color=PAL["marlin"], edgecolor="#1C1917", lw=0.45, label="Realistic ONT (chr1–8)")
@@ -622,7 +622,7 @@ def make_fig11_cross_species_panels():
     fig, ax = plt.subplots(figsize=(3.55, 2.55))
     style_ax(ax, "y")
     ds_labels = ["Fly\nHiFi", "Fly\nONT", "Zebrafish\nHiFi", "Zebrafish\nONT", "Mouse\nHiFi", "Mouse\nONT"]
-    vals_m = [0.8779, 0.8083, 0.8768, 0.8225, 0.8202, 0.7508]
+    vals_m = [0.8852, 0.8158, 0.8942, 0.8323, 0.8347, 0.7530]
     vals_b = [0.8548, 0.8214, 0.8861, 0.8356, 0.7913, 0.7098]
     vals_iq = [0.8397, 0.7442, 0.8682, 0.7803, 0.7654, 0.6459]
     vals_st = [0.8610, 0.7961, 0.8288, 0.7399, 0.7940, 0.7033]
@@ -645,8 +645,8 @@ def make_fig11_cross_species_panels():
     # Marker shape = platform: circle = PB FLNC, square = ONT R10 cDNA, triangle = ONT RNA004 dRNA
     plat_markers = {"PB FLNC": "o", "ONT cDNA": "s", "ONT dRNA": "^"}
     data_d = {
-        "Isobath (default)":     {"PB FLNC": (734, 84.8), "ONT cDNA": (329, 85.2), "ONT dRNA": (523, 88.9)},
-        "Isobath (self-prior)":  {"PB FLNC": (763, 89.6), "ONT cDNA": (381, 84.9), "ONT dRNA": (675, 86.5)},
+        "Isobath (default)":     {"PB FLNC": (731, 84.1), "ONT cDNA": (333, 85.6), "ONT dRNA": (527, 88.9)},
+        "Isobath (self-prior)":  {"PB FLNC": (755, 89.7), "ONT cDNA": (385, 87.9), "ONT dRNA": (683, 87.1)},
         "IsoQuant 4.0.0":       {"PB FLNC": (518, 51.6), "ONT cDNA": (180, 65.9), "ONT dRNA": (338, 74.1)},
         "StringTie 3.0.3":      {"PB FLNC": (679, 41.7), "ONT cDNA": (333, 39.3), "ONT dRNA": (587, 45.9)},
         "Bambu 3.12.1":         {"PB FLNC": (150, 55.8), "ONT cDNA": (74,  51.4), "ONT dRNA": (149, 52.3)},
