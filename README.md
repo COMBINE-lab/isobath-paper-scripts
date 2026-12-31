@@ -2,14 +2,14 @@
 
 Benchmark runners, evaluation utilities, prior-training scripts, and figure generators used to produce
 the results in [`isobath-paper`](https://github.com/COMBINE-lab/isobath-paper). The tool itself lives
-in [`isobath`](https://github.com/COMBINE-lab/isobath) (`v0.4.0`, also available via Bioconda and
+in [`isobath`](https://github.com/COMBINE-lab/isobath) (`v0.5.0`, also available via Bioconda and
 crates.io).
 
 ## Software versions
 
 | Tool | Version / source |
 |---|---|
-| **Isobath** | `0.4.0` (`conda install -c bioconda isobath`, `cargo install isobath-cli`, or built from [`COMBINE-lab/isobath`](https://github.com/COMBINE-lab/isobath)) |
+| **Isobath** | `0.5.0` (`conda install -c bioconda isobath`, `cargo install isobath-cli`, or built from [`COMBINE-lab/isobath`](https://github.com/COMBINE-lab/isobath)) |
 | **IsoQuant** | `4.0.0` (`--complete_genedb` in guided mode, omitted in *de novo* mode; `--data_type pacbio_ccs` or `nanopore`) |
 | **Bambu** | `3.12.1` (R / Bioconductor; `discovery=TRUE, quant=TRUE`, filtered to expressed transcripts via `python/bambu_filter.py`; reference-guided only) |
 | **StringTie3** | `3.0.3` (`-L -G` in guided mode, `-L` in *de novo* mode) |
@@ -22,7 +22,7 @@ workspace layout.
 
 ## Reference-guided, annotation-free, and cohort commands
 
-The exact `isobath 0.4.0` commands documented in Supplementary Section S1.6:
+The exact `isobath 0.5.0` commands documented in Supplementary Section S1.6:
 
 ```sh
 # Reference-guided single-sample assembly
@@ -41,10 +41,10 @@ isobath assemble --bam reads.bam --gtf annotation.gtf --genome genome.fa \
 isobath assemble --bam reads.bam --gtf annotation.gtf --genome genome.fa \
   --preset ont --intervals true --out-dir out --threads 16
 
-# Multi-sample / cross-platform cohort inference
-isobath build-loci --bam sample1.bam --gtf annotation.gtf --genome genome.fa --preset pacbio --out s1.loci.jsonl.gz
-isobath build-loci --bam sample2.bam --gtf annotation.gtf --genome genome.fa --preset ont    --out s2.loci.jsonl.gz
-isobath solve-cohort --loci s1.loci.jsonl.gz,s2.loci.jsonl.gz --names s1,s2 --out cohort_out --threads 16
+# Multi-sample / cross-platform cohort inference (`.loci.bin.zst` recommended; `.loci.jsonl.gz` also supported)
+isobath build-loci --bam sample1.bam --gtf annotation.gtf --genome genome.fa --preset pacbio --out s1.loci.bin.zst
+isobath build-loci --bam sample2.bam --gtf annotation.gtf --genome genome.fa --preset ont    --out s2.loci.bin.zst
+isobath solve-cohort --loci s1.loci.bin.zst,s2.loci.bin.zst --names s1,s2 --out cohort_out --threads 16
 ```
 
 ## Datasets and accessions
@@ -66,13 +66,13 @@ isobath solve-cohort --loci s1.loci.jsonl.gz,s2.loci.jsonl.gz --names s1,s2 --ou
 |---|---|
 | **Figs. 1–6** (method schematics) | `figures/make_vector_diagrams.py` |
 | **Fig. 4c** (optimization trajectory) | `figures/make_subpanel_figures.py` |
-| **Fig. 7a–e, Table 1, Table S1** (12-cell phase diagram, genome-wide LRGASP PacBio 2-fold CV, realistic ONT chr1–8) | `scripts/v03_benchmarks/suite1_pd_gw_realont.py`, `scripts/v04_benchmarks/run_v04_stress_and_refresh.py`, `scripts/phase_diagram/`, `python/eval_gtf.py` |
-| **Fig. 8a–f, Table 2, Tables S2–S3** (3-platform human UHRR, TUSCO & TUSCO-novel, 4-sample biological SIRV cohort) | `scripts/v03_benchmarks/suite2_uhrr_tusco_sirv.py`, `scripts/v04_benchmarks/run_v04_stress_and_refresh.py`, `scripts/run_tusco_uhrr.py`, `scripts/run_sirv_cohort_competitors.py` |
-| **Fig. 9a–b, Fig. 10a, Table 3, Tables S4–S5, Table S10** (180-gene & 85-gene simulations, Oarfish 0.14.0 3×4 factorial, 95% profile-likelihood intervals) | `scripts/v03_benchmarks/suite3_sim180_85_intervals_oarfish.py`, `scripts/eval_intervals_and_families.py`, `scripts/run_oarfish_014_factorial.py` |
-| **Fig. 9c–d, Table 4, Table S5** (SG-NEx 6-library holdout, Oarfish factorial, HEYA8 concordance & whole-library runtime) | `scripts/v03_benchmarks/suite4_sgnex.py`, `scripts/run_r4_1_sgnex_holdout.py` |
-| **Fig. 10b–d, Table 5, Tables S6–S8** (pure *de novo*, cross-species, real mouse default/self-withholding, prior ablations) | `scripts/v03_benchmarks/suite5_cross_species_denovo_ablation.py`, `scripts/v04_benchmarks/run_v04_stress_and_refresh.py`, `scripts/prepare_cross_species_data.py`, `scripts/run_cross_species_bench.py` |
-| **Table S9** (K562 nano-COP nascent pre-mRNA & realistic ONT 100%/50%/15%/3% partial-annotation sparsity spectrum) | `scripts/v04_benchmarks/run_nanocop_premrna.py`, `scripts/v04_benchmarks/run_v04_stress_and_refresh.py` |
-| **Fig. 11** (end-to-end discovery scaling) | `scripts/v03_benchmarks/suite1_pd_gw_realont.py`, `scripts/v04_benchmarks/run_v04_stress_and_refresh.py`, `figures/make_subpanel_figures.py` |
+| **Fig. 7a–e, Table 1, Table S1** (12-cell phase diagram, genome-wide LRGASP PacBio 2-fold CV, realistic ONT chr1–8) | `scripts/v05_benchmarks/suite1_pd_gw_realont.py`, `scripts/v05_benchmarks/run_v05_stress_and_refresh.py`, `scripts/phase_diagram/`, `python/eval_gtf.py` |
+| **Fig. 8a–f, Table 2, Tables S2–S3** (3-platform human UHRR, TUSCO & TUSCO-novel, 4-sample biological SIRV cohort) | `scripts/v05_benchmarks/suite2_uhrr_tusco_sirv.py`, `scripts/v05_benchmarks/run_v05_stress_and_refresh.py`, `scripts/run_tusco_uhrr.py`, `scripts/run_sirv_cohort_competitors.py` |
+| **Fig. 9a–b, Fig. 10a, Table 3, Tables S4–S5, Table S10** (180-gene & 85-gene simulations, Oarfish 0.14.0 3×4 factorial, 95% profile-likelihood intervals) | `scripts/v05_benchmarks/suite3_sim180_85_intervals_oarfish.py`, `scripts/eval_intervals_and_families.py`, `scripts/run_oarfish_014_factorial.py` |
+| **Fig. 9c–d, Table 4, Table S5** (SG-NEx 6-library holdout, Oarfish factorial, HEYA8 concordance & whole-library runtime) | `scripts/v05_benchmarks/suite4_sgnex.py`, `scripts/run_r4_1_sgnex_holdout.py` |
+| **Fig. 10b–d, Table 5, Tables S6–S8** (pure *de novo*, cross-species, real mouse default/self-withholding, prior ablations) | `scripts/v05_benchmarks/suite5_cross_species_denovo_ablation.py`, `scripts/v05_benchmarks/run_v05_stress_and_refresh.py`, `scripts/prepare_cross_species_data.py`, `scripts/run_cross_species_bench.py` |
+| **Table S9** (K562 nano-COP nascent pre-mRNA & realistic ONT 100%/50%/15%/3% partial-annotation sparsity spectrum) | `scripts/v05_benchmarks/run_nanocop_premrna.py`, `scripts/v05_benchmarks/run_v05_stress_and_refresh.py` |
+| **Fig. 11** (end-to-end discovery scaling) | `scripts/v05_benchmarks/suite1_pd_gw_realont.py`, `scripts/v05_benchmarks/suite2_uhrr_tusco_sirv.py`, `figures/make_subpanel_figures.py` |
 | **Embedded structural priors** (36-feature guided & 20-feature annotation-free GBDTs) | `scripts/train_gbdt_prior_multi.py`, `scripts/train_denovo_gbdt_prior.py` |
 | **All quantitative plot panels (Figs. 4c, 7–11)** | `figures/make_subpanel_figures.py` |
 
@@ -89,6 +89,5 @@ isobath solve-cohort --loci s1.loci.jsonl.gz,s2.loci.jsonl.gz --names s1,s2 --ou
 
 > **Note on historical cache identifiers:** Some benchmark scripts in `scripts/` retain pre-release
 > workspace directory names (such as `marlin_r4_*` and `revision_r4`) from before the software was
-> renamed to `isobath`; all published numbers correspond to `isobath` (`v0.4.0`, reproduced by
-> `scripts/v03_benchmarks/suite{1..5}_*.py` and `scripts/v04_benchmarks/`) as documented in
-> `isobath-paper`.
+> renamed to `isobath`; all published numbers correspond to `isobath` (`v0.5.0`, reproduced by
+> `scripts/v05_benchmarks/`) as documented in `isobath-paper`.
